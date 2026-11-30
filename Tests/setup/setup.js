@@ -1,9 +1,10 @@
-import { beforeAll, afterEach, vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 
-beforeAll(() => {
-  process.env.NODE_ENV = 'test';
-  process.env.SESSION_SECRET = process.env.SESSION_SECRET || 'wazzfun-test-secret';
-});
+// Diset di level atas (bukan di beforeAll) supaya sudah aktif
+// sebelum file aplikasi di-require oleh test.
+process.env.NODE_ENV = 'test';
+// API key palsu: Gemini selalu di-mock, jadi tidak pernah benar-benar dipanggil
+process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'test-api-key';
 
 afterEach(() => {
   vi.clearAllMocks();
