@@ -154,3 +154,83 @@ SELECT * FROM pesanan_laundry ORDER BY id DESC;
 
 ### Hasil Pengujian
 <img width="3000" height="1780" alt="image" src="https://github.com/user-attachments/assets/93a38f53-808f-4982-a189-864bbde093d8" />
+
+# Wazzfun Laundry: Week 11 Unit Testing dan Integration Testing
+ 
+## 1. Tujuan Tugas
+- Menambahkan **pengujian otomatis** pada backend Wazzfun Laundry yang sudah dikembangkan sejak Week 7.
+- Menguji fungsi/komponen secara terpisah melalui **unit testing**.
+- Menguji alur antarkomponen (route → middleware → controller → service/model → response) melalui **integration testing**.
+- Mengukur seberapa banyak kode yang sudah teruji melalui **code coverage**.
+  
+## 2. Teknologi yang Digunakan
+| Tools | Kegunaan |
+|---|---|
+| **Vitest** | Test runner, assertion (`expect`), dan mocking (`vi.fn`, `vi.spyOn`) |
+| **Supertest** | Mengirim HTTP request ke aplikasi Express tanpa menjalankan server |
+| **@vitest/coverage-v8** | Mengukur code coverage (Statements, Branches, Functions, Lines) |
+ 
+Instalasi:
+```bash
+npm install --save-dev vitest supertest @vitest/coverage-v8
+```
+ 
+## 3. Strategi Pengujian (Tanpa Database & API Asli)
+Pengujian hanya dilakukan pada sisi **backend**, dan **tidak menyentuh database PostgreSQL maupun API Gemini yang asli**:
+ 
+- **Database di-mock**: method model Sequelize `Pesanan` (`findAll`, `findByPk`, `create`, `count`) diganti dengan `vi.spyOn(...).mockResolvedValue(...)`, sehingga data pesanan asli tidak berubah dan PostgreSQL tidak perlu menyala.
+- **Gemini di-mock**: `genAI.getGenerativeModel` diganti dengan fungsi palsu sehingga tidak membutuhkan internet, kuota, maupun API key asli.
+- **Kode aplikasi tidak diubah**: karena `app.js` langsung menjalankan `app.listen()` dan `sequelize.sync()`, integration test memakai `Tests/setup/testApp.js`, yaitu app Express dengan konfigurasi yang sama (view engine, parser, static, routes) tetapi tanpa membuka port. Route, controller, middleware, dan view yang diuji tetap kode asli aplikasi.
+- **Data contoh** disimpan di `Tests/fixtures/pesanan.js` mengikuti kolom model `Pesanan` (`customerName`, `phone`, `service`, `weightQty`, `totalHarga`, `status`, `catatan`).
+
+## 4. Unit Testing
+Unit test menguji satu fungsi secara terpisah. Objek `req`/`res` dibuat tiruan (`vi.fn()`), lalu dicek status dan isi response-nya.
+ 
+| File | Yang Diuji | Jumlah Test |
+|---|---|---|
+| `laundryController.test.js` | Ambil semua/detail pesanan, validasi nama (min. 3 karakter), nomor WhatsApp (min. 10 digit), berat (min. 1), kelengkapan data, simpan pesanan dengan status awal **Diterima**, update status (termasuk notifikasi WA saat **Siap Diambil**), hapus pesanan, serta respons 404 dan 500 | 22 |
+| `gemini.service.test.js` | Pencarian pesanan berdasarkan nomor HP (`+62`/`62`/`08` dianggap sama), nomor nota (`WZ-2`), dan nama pelanggan; isi system instruction; perpindahan ke **model cadangan** saat model utama overload; tidak berpindah model jika masalahnya API key | 12 |
+| `chat.controller.test.js` | Balasan AI berhasil dan pemetaan error: timeout → 504, kuota habis → 429, overload → 503, API key/model tidak ditemukan/lainnya → 500 | 8 |
+| `apiController.test.js` | Endpoint status aplikasi dan data pesanan dari `LaundryModel` | 2 |
+| `laundryModel.test.js` | `getAll()` dan `updateStatus()` untuk id nota yang ada/tidak ada | 3 |
+| `validateChatInput.middleware.test.js` | Menolak pesan kosong & lebih dari 500 karakter, meneruskan pesan valid | 3 |
+| `logger.middleware.test.js` | Mencatat method & URL ke `logs/logger.md`, tetap lanjut walau gagal menulis log | 2 |
+| `response.test.js` | Format response default dan custom | 2 |
+
+
+## 5. Integration Testing
+Integration test mengirim HTTP request sungguhan ke aplikasi menggunakan Supertest, sehingga route, middleware, controller, service, model, dan view diuji bersama-sama.
+ 
+| File | Skenario | Alur yang Diuji |
+|---|---|---|
+| `pesanan.test.js` | GET semua & detail pesanan, POST pesanan baru (201), POST data tidak valid (400 & tidak tersimpan), PUT status, DELETE, 404, dan 500 saat database error | Request → `routes/index.js` → `laundryController` → model `Pesanan` → JSON response |
+| `chat.test.js` | Pesan kosong & terlalu panjang ditolak sebelum sampai ke Gemini (400), balasan AI berisi data pesanan dari database (200), kuota Gemini habis (429) | Request → `validateChatInput` → `chat.controller` → `gemini.service` → response |
+| `pages.test.js` | Halaman beranda, Portal Pegawai menampilkan pesanan, Dashboard Owner menampilkan total pesanan, halaman tetap tampil saat database error, dan `GET /api/status` | Request → route → model → render EJS → HTML |
+
+ 
+## 6. Code Coverage
+Konfigurasi coverage berada di `vitest.config.js`. Folder yang dihitung adalah `config`, `controllers`, `middlewares`, `models`, `routes`, `services`, dan `utils`. File `app.js` tidak dihitung karena hanya berisi start-up server (`app.listen` dan `sequelize.sync`).
+
+ 
+## 7. Cara Menjalankan Pengujian
+```bash
+npm run test                # menjalankan seluruh test
+npm run test:unit           # hanya unit test
+npm run test:integration    # hanya integration test
+npm run test:coverage       # test + laporan coverage (HTML tersimpan di folder coverage/)
+```
+ 
+## 8. Hasil Pengujian
+ 
+### Unit Testing :
+<img width="1820" height="1310" alt="image" src="https://github.com/user-attachments/assets/eac11182-ff0b-4761-a904-f3551d5c0f30" />
+
+ 
+### Integration Testing :
+<img width="1882" height="1402" alt="image" src="https://github.com/user-attachments/assets/73235d61-4af6-448c-a9a3-dd721f483c45" />
+
+ 
+### Code Coverage :
+<img width="978" height="1782" alt="image" src="https://github.com/user-attachments/assets/b6c242cb-5378-4b5f-a14c-6b4b52e609be" />
+
+ 
