@@ -96,15 +96,6 @@ router.get('/pegawai', requireRole('pegawai', 'owner'), async (req, res) => {
 router.get('/owner', requireRole('owner'), ownerController.renderOwner);
 
 
-// Halaman contoh fondasi desain. Sementara, dihapus di fase 9.
-router.get('/design-preview', (req, res) => {
-    res.render('design-preview', {
-        namaToko: 'Wazzfun Laundry',
-        judul: 'Design Preview: Fondasi Desain Wazzfun Laundry',
-        user: null,
-        activePath: '/design-preview'
-    });
-});
 
 
 // ==========================================

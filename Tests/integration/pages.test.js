@@ -72,13 +72,6 @@ describe('Halaman web & status server Wazzfun', () => {
     expect(res.headers.location).toContain('/login');
   });
 
-  it('GET /design-preview menampilkan halaman fondasi desain', async () => {
-    const res = await request(app).get('/design-preview');
-
-    expect(res.status).toBe(200);
-    expect(res.text).toContain('Fondasi desain Wazzfun Laundry');
-    expect(res.text).toContain('id="toastRegion"');
-  });
 
   it('GET /api/status mengembalikan status server', async () => {
     const res = await request(app).get('/api/status');
