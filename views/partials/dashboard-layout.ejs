@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <%- include('head', { judul: (typeof judul !== 'undefined' && judul) ? judul : 'Dashboard · Wazzfun Laundry' }) %>
+</head>
+<%
+  // Layout dashboard (sidebar + topbar) untuk halaman pegawai dan owner.
+  // Pakai include('partials/dashboard-layout', {...}) lalu tutup dengan include('partials/dashboard-layout-end').
+  const layoutUser = (typeof user !== 'undefined' && user) ? user : null;
+  const layoutActive = (typeof activePath !== 'undefined' && activePath) ? activePath : '';
+  const layoutTitle = (typeof judulHalaman !== 'undefined' && judulHalaman) ? judulHalaman : '';
+  const layoutSub = (typeof subjudulHalaman !== 'undefined' && subjudulHalaman) ? subjudulHalaman : '';
+%>
+<body class="min-h-screen bg-neutral-50 font-sans text-neutral-800 antialiased">
+  <a href="#kontenUtama"
+     class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-xl focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Lewati ke konten</a>
+
+  <div class="lg:flex">
+    <div id="dashboardSidebar" class="fixed inset-y-0 left-0 z-40 hidden w-64 shadow-lift lg:static lg:z-auto lg:block lg:shadow-none">
+      <%- include('sidebar', { user: layoutUser, activePath: layoutActive }) %>
+    </div>
+    <div id="sidebarOverlay" class="fixed inset-0 z-30 hidden bg-neutral-900/40 lg:hidden" aria-hidden="true"></div>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      <%- include('topbar', { user: layoutUser, judulHalaman: layoutTitle, subjudulHalaman: layoutSub }) %>
+      <main id="kontenUtama" class="flex-1 px-4 py-6 sm:px-6 lg:px-8">

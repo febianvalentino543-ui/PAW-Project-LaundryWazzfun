@@ -1,356 +1,621 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= judul %></title>
-    <!-- Menghubungkan CSS Eksternal dari folder views/css/style.css -->
-    <link rel="stylesheet" href="/css/style.css">
+  <%- include('partials/head', { judul: judul }) %>
+  <style>
+    /* Entrance hero sekali saat halaman dimuat; diam total untuk prefers-reduced-motion. */
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-masuk > * { animation: heroMasuk 520ms cubic-bezier(.2,.7,.2,1) both; }
+      .hero-masuk > *:nth-child(2) { animation-delay: 80ms; }
+      .hero-masuk > *:nth-child(3) { animation-delay: 160ms; }
+      .hero-masuk > *:nth-child(4) { animation-delay: 240ms; }
+      @keyframes heroMasuk { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    }
+  </style>
 </head>
+<%
+  // Kelas bersama, mengikuti token di design-preview (fase 1).
+  const btnPrimary = 'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary-700 px-6 text-sm font-semibold text-white shadow-soft transition hover:-translate-y-px hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 active:translate-y-0 active:bg-primary-900 disabled:cursor-not-allowed disabled:translate-y-0 disabled:bg-neutral-300 disabled:text-neutral-600 disabled:shadow-none';
+  const btnOutline = 'inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-6 text-sm font-semibold text-neutral-800 transition hover:-translate-y-px hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 active:translate-y-0 active:bg-neutral-100';
+  const inputBase = 'w-full min-h-12 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-base text-neutral-900 shadow-sm transition placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 aria-[invalid=true]:border-danger-500 aria-[invalid=true]:focus:ring-danger-500/40';
+  const labelBase = 'mb-1.5 block text-sm font-semibold text-neutral-800';
+  const errorBase = 'mt-1.5 hidden text-sm font-medium text-danger-700';
+  const sectionKicker = 'text-sm font-semibold text-primary-700';
+  const sectionTitle = 'mt-2 text-2xl font-extrabold tracking-tight text-neutral-900 sm:text-3xl';
+  const daftarPaket = Object.values(katalogPaket);
+  const rupiah = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
+%>
+<body class="min-h-screen bg-neutral-50 font-sans text-neutral-800 antialiased">
+  <a href="#kontenUtama"
+     class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-xl focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Lewati ke konten</a>
 
-<body>
-    <!-- Header Utama & Navigasi -->
-    <header>
-        <div class="logo-container">
-            <!-- Menghubungkan Asset Logo -->
-            <img src="/Assets/logo.png" alt="Wazzfun Laundry Logo" onerror="this.style.display='none'">
-            <div class="brand-text">
-                <h1><%= namaToko %></h1>
-                <p>BANDUNG • EXPRESS & QUALITY</p>
-            </div>
+  <%- include('partials/navbar', { activePath: '/' }) %>
+
+  <main id="kontenUtama">
+
+    <!-- ============ 1. HERO BRANDING ============ -->
+    <section class="relative overflow-hidden border-b border-neutral-200 bg-white" aria-labelledby="judulHero">
+      <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-14 lg:px-8 lg:py-24">
+        <div class="hero-masuk">
+          <p class="<%= sectionKicker %>">Laundry kiloan di Coblong, Bandung</p>
+          <h1 id="judulHero" class="mt-3 text-4xl font-extrabold leading-[1.08] tracking-tight text-neutral-900 sm:text-5xl lg:text-[3.5rem]">
+            Cucian beres dalam sehari, kabarnya sampai lewat WhatsApp.
+          </h1>
+          <p class="mt-5 max-w-xl text-lg leading-relaxed text-neutral-600">
+            Wazzfun Laundry mencuci, melipat, dan menyetrika pakaian harian warga Bandung. Tarif per kilo jelas sejak awal, dan Anda tidak perlu bolak-balik bertanya kapan cucian selesai.
+          </p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a href="#form-pesanan" class="<%= btnPrimary %>">Isi data pesanan</a>
+            <a href="#paket" class="<%= btnOutline %>">Lihat tarif paket</a>
+          </div>
         </div>
 
-        <nav>
-            <a href="/" class="nav-btn active">Pelanggan</a>
-            <a href="/pegawai" class="nav-btn">Portal Pegawai</a>
-            <a href="/owner" class="nav-btn">Owner Dashboard</a>
-        </nav>
-    </header>
+        <!-- Tiga keunggulan sebagai momen tipografi: angka/kata besar, penjelasan pendek. -->
+        <ul class="hero-masuk grid gap-px overflow-hidden rounded-3xl bg-primary-800 shadow-lift" aria-label="Keunggulan Wazzfun Laundry">
+          <li class="bg-primary-700 p-6 sm:p-7">
+            <p class="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">1 hari</p>
+            <p class="mt-2 text-base font-semibold text-primary-50">Paket express</p>
+            <p class="mt-1 text-sm leading-relaxed text-primary-100">Cuci lipat atau cuci setrika, siap diambil besok.</p>
+          </li>
+          <li class="grid gap-px bg-primary-800 sm:grid-cols-2">
+            <div class="bg-primary-700 p-6 sm:p-7">
+              <p class="flex items-center gap-2 text-2xl font-extrabold tracking-tight text-white">
+                <i data-lucide="message-circle" class="h-6 w-6 text-accent-300" aria-hidden="true"></i>Notif WA
+              </p>
+              <p class="mt-2 text-sm leading-relaxed text-primary-100">Pesan otomatis ke nomor Anda begitu cucian siap diambil.</p>
+            </div>
+            <div class="bg-primary-700 p-6 sm:p-7">
+              <p class="text-2xl font-extrabold tracking-tight text-white">24 jam</p>
+              <p class="mt-2 text-sm leading-relaxed text-primary-100">Asisten AI menjawab pertanyaan soal status dan tarif, juga di luar jam buka.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
 
-    <!-- Konten Utama -->
-    <main>
-        <!-- Seksi Hero & Cek Status Cucian -->
-        <section id="hero" class="hero-section">
-            <div class="hero-left">
-                <span class="badge-tag">Terintegrasi AI Assistant & WhatsApp Realtime</span>
-                <h2>Cucian Bersih, Rapi & Ketepatan Waktu Terjamin.</h2>
-                <p>Wazzfun Laundry hadir di Bandung dengan layanan express berkualitas tinggi. Cek status cucian secara instan melalui sistem otomatis WhatsApp AI tanpa perlu menunggu lama.</p>
-                
-                <!-- Form Cek Status Instan -->
-                <form id="formCekStatus" onsubmit="handleCekStatus(event)" class="search-box">
-                    <div class="input-wrapper">
-                        <input type="text" id="idNota" name="idNota" placeholder="Masukkan ID Nota (contoh: WZ-1001)" required>
-                        <button type="submit" class="btn-primary">Cek Status &rarr;</button>
-                    </div>
-                </form>
-                <p class="hint-text">💡 Coba ketik ID Nota: <strong>WZ-1001</strong> atau <strong>WZ-1002</strong></p>
+    <!-- ============ 2. CARA KERJA ============ -->
+    <section id="cara-kerja" class="border-b border-neutral-200 bg-neutral-50" aria-labelledby="judulCaraKerja">
+      <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="max-w-2xl">
+          <p class="<%= sectionKicker %>">Cara kerja</p>
+          <h2 id="judulCaraKerja" class="<%= sectionTitle %>">Dari meja kasir sampai notif di ponsel Anda</h2>
+        </div>
+
+        <ol class="relative mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
+          <!-- Garis penghubung langkah (desktop). -->
+          <span class="pointer-events-none absolute left-0 right-0 top-5 hidden h-px bg-primary-200 md:block" aria-hidden="true"></span>
+          <%
+            const langkah = [
+              { ikon: 'clipboard-pen', judul: 'Datang dan isi data', isi: 'Isi nama, nomor WhatsApp, dan paket lewat form di bawah, atau langsung di kasir outlet.' },
+              { ikon: 'scale', judul: 'Ditimbang pegawai', isi: 'Pegawai menimbang cucian. Total harga dihitung sistem dari tarif paket per kilo.' },
+              { ikon: 'washing-machine', judul: 'Diproses dan dipantau', isi: 'Setiap tahap, dari dicuci sampai disetrika, tercatat di sistem dan bisa ditanyakan ke asisten AI.' },
+              { ikon: 'message-circle', judul: 'Notif WA saat siap', isi: 'Status berubah jadi Siap Diambil, pesan WhatsApp langsung terkirim ke nomor Anda.' }
+            ];
+          %>
+          <% langkah.forEach(function (l, i) { const akhir = i === langkah.length - 1; %>
+            <li class="relative flex gap-4 md:block">
+              <span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full <%= akhir ? 'bg-accent-400 text-neutral-900' : 'bg-white text-primary-700 ring-1 ring-primary-200' %>">
+                <i data-lucide="<%= l.ikon %>" class="h-5 w-5" aria-hidden="true"></i>
+              </span>
+              <div class="md:mt-5">
+                <p class="text-sm font-semibold text-neutral-500">Langkah <%= i + 1 %></p>
+                <h3 class="mt-1 text-lg font-bold text-neutral-900"><%= l.judul %></h3>
+                <p class="mt-2 text-sm leading-relaxed text-neutral-600"><%= l.isi %></p>
+              </div>
+            </li>
+          <% }); %>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============ 3. PAKET (dirender server dari config/paket.js) ============ -->
+    <section id="paket" class="border-b border-neutral-200 bg-white" aria-labelledby="judulPaket">
+      <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div class="max-w-2xl">
+            <p class="<%= sectionKicker %>">Paket dan tarif</p>
+            <h2 id="judulPaket" class="<%= sectionTitle %>">Empat paket, tarif per kilo</h2>
+          </div>
+          <p class="max-w-sm text-sm leading-relaxed text-neutral-600">Total dihitung setelah cucian ditimbang di outlet, dari tarif yang sama dengan yang tertulis di sini.</p>
+        </div>
+
+        <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <% daftarPaket.forEach(function (p) {
+               const laris = p.kode === paketLaris; %>
+            <article class="relative flex flex-col rounded-3xl p-6 transition hover:-translate-y-0.5 <%= laris ? 'bg-primary-50 ring-2 ring-primary-600' : 'border border-neutral-200 bg-white' %>">
+              <% if (laris) { %>
+                <p class="absolute -top-3 left-6 rounded-lg bg-accent-400 px-2.5 py-1 text-xs font-bold text-neutral-900">Paling laris</p>
+              <% } %>
+              <p class="text-sm font-semibold <%= p.estimasiHari <= 1 ? 'text-accent-700' : 'text-neutral-500' %>"><%= p.estimasiHari <= 1 ? 'Express' : 'Reguler' %>, <%= p.estimasiLabel %></p>
+              <h3 class="mt-1 text-lg font-bold text-neutral-900"><%= p.nama %></h3>
+              <p class="mt-5 flex items-baseline gap-1">
+                <span class="text-3xl font-extrabold tracking-tight text-neutral-900"><%= rupiah(p.hargaPerKg) %></span>
+                <span class="text-sm font-medium text-neutral-600">/kg</span>
+              </p>
+              <ul class="mt-5 flex-1 space-y-2 text-sm text-neutral-700">
+                <li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-hidden="true"></i>Dicuci lalu dilipat rapi</li>
+                <% if (p.setrika) { %>
+                  <li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-hidden="true"></i>Disetrika sebelum dilipat</li>
+                <% } else { %>
+                  <li class="flex items-start gap-2"><i data-lucide="minus" class="mt-0.5 h-4 w-4 shrink-0 text-neutral-400" aria-hidden="true"></i>Tanpa setrika</li>
+                <% } %>
+                <li class="flex items-start gap-2"><i data-lucide="check" class="mt-0.5 h-4 w-4 shrink-0 text-success-600" aria-hidden="true"></i>Notif WA saat siap diambil</li>
+              </ul>
+              <button type="button" data-pilih-paket="<%= p.kode %>"
+                      class="mt-6 <%= laris ? btnPrimary : btnOutline %> w-full">Pilih <%= p.nama %></button>
+            </article>
+          <% }); %>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 4. FORM DUA ARAH ============ -->
+    <section id="form-pesanan" class="bg-neutral-50" aria-labelledby="judulForm">
+      <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+        <div class="max-w-2xl">
+          <p class="<%= sectionKicker %>"><%= isStaf ? 'Meja kasir' : 'Data pesanan' %></p>
+          <h2 id="judulForm" class="<%= sectionTitle %>"><%= isStaf ? 'Catat pelanggan, timbang, lalu proses' : 'Isi data sebelum menyerahkan cucian' %></h2>
+          <p class="mt-3 text-base leading-relaxed text-neutral-600">
+            <%= isStaf
+              ? 'Bagian pelanggan diisi bersama pelanggan. Bagian kasir di bawahnya menimbang pesanan yang sudah masuk.'
+              : 'Cukup nama, nomor WhatsApp, dan paket. Harga dihitung kasir setelah cucian ditimbang.' %>
+          </p>
+        </div>
+
+        <!-- ---------- Bagian Pelanggan ---------- -->
+        <div class="mt-10 rounded-3xl border border-neutral-200 bg-white p-6 shadow-soft sm:p-8 lg:p-10">
+          <div class="flex items-center gap-3 border-b border-neutral-100 pb-5">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700"><i data-lucide="user-round" class="h-5 w-5" aria-hidden="true"></i></span>
+            <h3 class="text-lg font-bold text-neutral-900">Bagian pelanggan</h3>
+          </div>
+
+          <form id="formPelanggan" class="mt-6 grid gap-6 lg:grid-cols-2" novalidate>
+            <div>
+              <label for="inputNama" class="<%= labelBase %>">Nama lengkap</label>
+              <input type="text" id="inputNama" name="customerName" autocomplete="name" maxlength="100" required
+                     placeholder="Contoh: Umuh Muchtar" aria-describedby="errorNama" class="<%= inputBase %>">
+              <p id="errorNama" class="<%= errorBase %>"></p>
             </div>
 
-            <!-- Card Demo Preview WhatsApp AI Realtime -->
-            <div class="hero-right">
-                <div class="status-preview-card">
-                    <div class="card-header">
-                        <div class="status-bot-info">
-                            <span class="icon-wa">💬</span>
-                            <div>
-                                <h3>AI WhatsApp Status Bot</h3>
-                                <p>Respon Otomatis &lt; 2 Detik</p>
-                            </div>
-                        </div>
-                        <span class="badge-online">Aktif</span>
-                    </div>
+            <div>
+              <label for="inputWa" class="<%= labelBase %>">Nomor WhatsApp</label>
+              <input type="tel" id="inputWa" name="phone" inputmode="numeric" autocomplete="tel" maxlength="20" required
+                     placeholder="Contoh: 081234567890" aria-describedby="petunjukWa errorWa" class="<%= inputBase %>">
+              <p id="petunjukWa" class="mt-1.5 text-sm text-neutral-600">Angka saja, 10 sampai 15 digit. Notif cucian siap dikirim ke nomor ini.</p>
+              <p id="errorWa" class="<%= errorBase %>"></p>
+            </div>
 
-                    <div class="card-body" id="result-preview-box">
-                        <span class="sub-label">CONTOH STATUS REALTIME</span>
-                        <div class="order-info-header">
-                            <h4 id="preview-title">Pesanan #WZ-1001 (Bpk. Agus)</h4>
-                            <span class="badge-status-progress" id="preview-status">👕 Sedang Disetrika</span>
-                        </div>
-                        <p class="order-detail-text" id="preview-detail">Express Setrika 24 Jam (3kg)</p>
-                        
-                        <!-- Step Progress Indicator -->
-                        <div class="progress-bar-wrapper">
-                            <div class="progress-bar-fill" id="preview-bar" style="width: 75%;"></div>
-                        </div>
-                        <div class="progress-steps">
-                            <span class="step completed">Diterima</span>
-                            <span class="step completed">Dicuci</span>
-                            <span class="step active">Disetrika</span>
-                            <span class="step">Siap Diambil</span>
-                        </div>
-                    </div>
+            <fieldset class="lg:col-span-2" aria-describedby="errorPaket">
+              <legend class="<%= labelBase %>">Pilih paket</legend>
+              <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <% daftarPaket.forEach(function (p) { %>
+                  <label class="relative flex cursor-pointer flex-col rounded-2xl border border-neutral-300 bg-white p-4 transition hover:border-primary-400 hover:bg-primary-50/40 has-[:checked]:border-primary-600 has-[:checked]:bg-primary-50 has-[:checked]:ring-1 has-[:checked]:ring-primary-600 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-600 has-[:focus-visible]:ring-offset-2">
+                    <input type="radio" name="kodePaket" value="<%= p.kode %>" class="peer sr-only" required>
+                    <span class="flex items-start justify-between gap-2">
+                      <span class="text-sm font-bold text-neutral-900"><%= p.nama %></span>
+                      <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-neutral-300 peer-checked:border-primary-600 peer-checked:bg-primary-600" aria-hidden="true">
+                        <span class="h-2 w-2 rounded-full bg-white"></span>
+                      </span>
+                    </span>
+                    <span class="mt-2 text-sm text-neutral-700"><%= rupiah(p.hargaPerKg) %>/kg</span>
+                    <span class="text-sm text-neutral-600">Selesai <%= p.estimasiLabel %><%= p.kode === paketLaris ? ', paling laris' : '' %></span>
+                  </label>
+                <% }); %>
+              </div>
+              <p id="errorPaket" class="<%= errorBase %>"></p>
+            </fieldset>
 
-                    <div class="card-footer">
-                        <p>⏰ Estimasi Selesai: <strong id="preview-est">Hari ini, 17:00 WIB</strong></p>
-                    </div>
+            <div class="lg:col-span-2">
+              <label for="inputCatatan" class="<%= labelBase %>">Catatan <span class="font-normal text-neutral-600">(opsional)</span></label>
+              <textarea id="inputCatatan" name="catatan" rows="3" maxlength="500"
+                        placeholder="Contoh: pisahkan kemeja putih, jangan pakai pewangi" class="<%= inputBase %> min-h-0"></textarea>
+            </div>
+
+            <div class="flex flex-col gap-3 border-t border-neutral-100 pt-6 sm:flex-row sm:items-center sm:justify-between lg:col-span-2">
+              <p class="text-sm text-neutral-600">Harga belum ditagih di sini. Total muncul setelah ditimbang kasir.</p>
+              <button type="submit" id="btnKirim" class="<%= btnPrimary %> w-full sm:w-auto">
+                <span data-label><%= isStaf ? 'Simpan data pelanggan' : 'Kirim Data' %></span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Layar sukses (tamu). Ditampilkan setelah POST /api/pesanan berhasil. -->
+          <div id="layarSukses" class="mt-6 hidden rounded-2xl bg-success-50 p-6 text-center ring-1 ring-success-200 sm:p-10" tabindex="-1" aria-live="polite">
+            <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success-600 text-white"><i data-lucide="check" class="h-7 w-7" aria-hidden="true"></i></span>
+            <p class="mt-5 text-lg font-bold text-neutral-900">Data Anda sudah tercatat</p>
+            <p class="mx-auto mt-2 max-w-md text-base text-neutral-700">Silakan serahkan cucian ke kasir, nomor antrean</p>
+            <p id="nomorAntrean" class="mt-3 text-5xl font-extrabold tracking-tight text-primary-700 sm:text-6xl">#0</p>
+            <p class="mx-auto mt-4 max-w-md text-sm text-neutral-600">Sebutkan nomor ini ke kasir. Kasir akan menimbang cucian dan memberi tahu totalnya.</p>
+            <button type="button" id="btnIsiLagi" class="mt-6 <%= btnOutline %>">Isi data pelanggan lain</button>
+          </div>
+        </div>
+
+        <% if (isStaf) { %>
+        <!-- ---------- Bagian Kasir (hanya pegawai/owner) ---------- -->
+        <div id="bagianKasir" class="mt-8 rounded-3xl border border-primary-200 bg-white p-6 shadow-soft sm:p-8 lg:p-10">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 pb-5">
+            <div class="flex items-center gap-3">
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-700 text-white"><i data-lucide="scale" class="h-5 w-5" aria-hidden="true"></i></span>
+              <div>
+                <h3 class="text-lg font-bold text-neutral-900">Bagian kasir</h3>
+                <p class="text-sm text-neutral-600">Hanya terlihat oleh pegawai dan owner.</p>
+              </div>
+            </div>
+            <p class="rounded-lg bg-warning-50 px-3 py-1.5 text-sm font-semibold text-warning-800 ring-1 ring-warning-200">
+              <span id="jumlahAntrean"><%= antrean.length %></span> menunggu timbang
+            </p>
+          </div>
+
+          <div class="mt-6 grid gap-8 lg:grid-cols-[1.1fr_1fr]">
+            <!-- Daftar Menunggu Timbang -->
+            <fieldset>
+              <legend class="<%= labelBase %>">Pilih pesanan</legend>
+
+              <% if (antreanGagal) { %>
+                <div class="rounded-2xl bg-danger-50 p-5 text-sm text-danger-800 ring-1 ring-danger-200" role="alert">
+                  Daftar pesanan gagal dimuat dari database. <a href="/" class="font-semibold underline underline-offset-4">Muat ulang halaman</a>.
                 </div>
-            </div>
-        </section>
+              <% } %>
 
-        <!-- Seksi Daftar Layanan & Harga -->
-        <section id="layanan" class="card-section">
-            <div class="section-title text-center">
-                <span class="badge-tag-alt">DAFTAR LAYANAN & HARGA</span>
-                <h2>Pilihan Paket & Jenis Layanan</h2>
-                <p>Transparan dan terjangkau untuk kategori pakaian harian serta perlengkapan tidur.</p>
-            </div>
+              <div id="antreanKosong" class="<%= (antrean.length || antreanGagal) ? 'hidden' : '' %> rounded-2xl border border-dashed border-neutral-300 p-8 text-center">
+                <i data-lucide="inbox" class="mx-auto h-6 w-6 text-neutral-500" aria-hidden="true"></i>
+                <p class="mt-3 font-semibold text-neutral-900">Tidak ada cucian yang menunggu timbang</p>
+                <p class="mt-1 text-sm text-neutral-600">Pesanan dari bagian pelanggan di atas akan muncul di sini.</p>
+              </div>
 
-            <!-- SECTION 1: PAKAIAN -->
-            <div class="catalog-category-box">
-                <h3 class="category-title">👕 Pakaian</h3>
-                <div class="table-responsive">
-                    <table class="catalog-table">
-                        <thead>
-                            <tr>
-                                <th>Paket</th>
-                                <th>Jenis layanan</th>
-                                <th class="text-right">Harga</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Reguler (2–3 hari)</td>
-                                <td>Cuci lipat</td>
-                                <td class="text-right">Rp7.000/kg</td>
-                            </tr>
-                            <tr>
-                                <td>Reguler (2–3 hari)</td>
-                                <td>Cuci setrika</td>
-                                <td class="text-right">Rp8.000/kg</td>
-                            </tr>
-                            <tr>
-                                <td>Express (1 hari)</td>
-                                <td>Cuci lipat</td>
-                                <td class="text-right">Rp9.000/kg</td>
-                            </tr>
-                            <tr>
-                                <td>Express (1 hari)</td>
-                                <td>Cuci setrika</td>
-                                <td class="text-right">Rp12.000/kg</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
+              <ul id="daftarAntrean" class="max-h-[26rem] space-y-2 overflow-y-auto pr-1">
+                <% antrean.forEach(function (item) {
+                     const pk = katalogPaket[item.kodePaket]; %>
+                  <li>
+                    <label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 p-4 transition hover:border-primary-400 has-[:checked]:border-primary-600 has-[:checked]:bg-primary-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-600">
+                      <input type="radio" name="pesananTimbang" value="<%= item.id %>" class="mt-1 h-4 w-4 accent-primary-700">
+                      <span class="min-w-0 flex-1">
+                        <span class="flex flex-wrap items-baseline justify-between gap-x-3">
+                          <span class="font-bold text-neutral-900">#<%= item.id %> <span class="font-semibold"><%= item.customerName %></span></span>
+                          <span class="text-sm text-neutral-600"><%= item.createdAt ? new Date(item.createdAt).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' }) + ' WIB' : '' %></span>
+                        </span>
+                        <span class="mt-0.5 block text-sm text-neutral-700"><%= pk ? pk.nama : item.kodePaket %></span>
+                        <% if (item.catatan) { %>
+                          <span class="mt-1 block break-words text-sm text-neutral-600">Catatan: <%= item.catatan %></span>
+                        <% } %>
+                      </span>
+                    </label>
+                  </li>
+                <% }); %>
+              </ul>
+            </fieldset>
 
-        <!-- Seksi Form Self-Service / Pendaftaran Pesanan Baru -->
-        <section id="form-pesanan" class="card-section" style="margin-top: 3rem;">
-            <div class="section-title text-center">
-                <span class="badge-tag-alt">SELF-SERVICE & INPUT PESANAN</span>
-                <h2>Buat Pesanan Laundry Baru</h2>
-                <p>Lengkapi data di bawah ini untuk mencatat pesanan baru dan menghubungkannya dengan WhatsApp AI Assistant.</p>
-            </div>
+            <!-- Berat + ringkasan harga dari server -->
+            <form id="formKasir" class="flex flex-col" novalidate>
+              <label for="inputBerat" class="<%= labelBase %>">Berat cucian (kg)</label>
+              <input type="text" id="inputBerat" name="beratKg" inputmode="decimal" autocomplete="off"
+                     placeholder="Contoh: 3,5" aria-describedby="errorBerat" class="<%= inputBase %>">
+              <p id="errorBerat" class="<%= errorBase %>"></p>
 
-            <div class="form-container-card" style="max-width: 800px; margin: 0 auto; background: var(--card-bg); padding: 2.5rem; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: var(--shadow);">
-                <form id="formInputPesanan" onsubmit="handleSimpanPesanan(event)">
-                        
-                    <!-- 1. Input Nama Pelanggan -->
-                    <div class="form-group">
-                        <label for="inputNama">1. Nama Lengkap Pelanggan</label>
-                        <input type="text" id="inputNama" name="customerName" placeholder="Contoh: Bpk. Umuh Muchtar" required>
-                        <small id="errorNama" style="color: #e53e3e; font-size: 0.8rem; display: none; margin-top: 0.3rem;"></small>
-                    </div>
+              <div class="mt-5 flex-1 rounded-2xl bg-neutral-50 p-5 ring-1 ring-neutral-200" aria-live="polite">
+                <p class="text-sm font-semibold text-neutral-900">Ringkasan harga</p>
+                <p id="ringkasanInfo" class="mt-3 text-sm text-neutral-600">Pilih pesanan dan isi berat untuk melihat total.</p>
+                <p id="ringkasanMuat" class="mt-3 hidden items-center gap-2 text-sm text-neutral-600">
+                  <i data-lucide="loader-circle" class="h-4 w-4 motion-safe:animate-spin" aria-hidden="true"></i>Menghitung di server...
+                </p>
+                <dl id="ringkasanHasil" class="mt-3 hidden space-y-2 text-sm">
+                  <div class="flex justify-between gap-3"><dt class="text-neutral-600">Pesanan</dt><dd id="rPesanan" class="text-right font-semibold text-neutral-900"></dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-neutral-600">Paket</dt><dd id="rPaket" class="text-right font-semibold text-neutral-900"></dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-neutral-600">Berat x tarif</dt><dd id="rHitung" class="text-right font-semibold text-neutral-900"></dd></div>
+                  <div class="flex justify-between gap-3"><dt class="text-neutral-600">Estimasi selesai</dt><dd id="rEstimasi" class="text-right font-semibold text-neutral-900"></dd></div>
+                  <div class="flex items-baseline justify-between gap-3 border-t border-neutral-200 pt-3"><dt class="font-semibold text-neutral-900">Total</dt><dd id="rTotal" class="text-2xl font-extrabold tracking-tight text-primary-700"></dd></div>
+                </dl>
+              </div>
 
-                    <!-- 2. Nomor WhatsApp -->
-                    <div class="form-group">
-                        <label for="inputWa">2. Nomor WhatsApp Pelanggan</label>
-                        <input type="text" id="inputWa" name="phone" placeholder="Contoh: 628123456789" required>
-                        <small id="errorWa" style="color: #e53e3e; font-size: 0.8rem; display: none; margin-top: 0.3rem;"></small>
-                    </div>
+              <button type="submit" id="btnProses" class="mt-5 <%= btnPrimary %> w-full" disabled>Simpan &amp; Proses</button>
+            </form>
+          </div>
+        </div>
+        <% } %>
+      </div>
+    </section>
+  </main>
 
-                    <!-- 3. Catatan Khusus -->
-                    <div class="form-group">
-                        <label for="inputCatatan">3. Catatan Khusus (Opsional)</label>
-                        <textarea id="inputCatatan" name="catatan" rows="2" placeholder="Contoh: Jangan disikat terlalu keras."></textarea>
-                    </div>
+  <%- include('partials/footer', { toko: toko }) %>
+  <%- include('partials/toast') %>
 
-                    <!-- 4. Pilih Paket -->
-                    <div class="form-group">
-                        <label for="pilihPaket">4. Pilih Kategori & Jenis Layanan Paket</label>
-                        <select id="pilihPaket" name="service" class="form-control-select" required>
-                            <option value="" disabled selected>-- Pilih Kategori & Paket Layanan --</option>
-                            <optgroup label="👕 Pakaian (Kiloan)">
-                                <option value="Pakaian - Reguler Cuci Lipat (Rp7.000/kg)|7000">Pakaian: Reguler - Cuci Lipat (Rp7.000/kg)</option>
-                                <option value="Pakaian - Reguler Cuci Setrika (Rp8.000/kg)|8000">Pakaian: Reguler - Cuci Setrika (Rp8.000/kg)</option>
-                                <option value="Pakaian - Express Cuci Setrika (Rp12.000/kg)|12000">Pakaian: Express - Cuci Setrika (Rp12.000/kg)</option>
-                            </optgroup>
-                        </select>
-                    </div>
+  <script>
+    (function () {
+      var IS_STAF = <%- JSON.stringify(isStaf) %>;
 
-                    <!-- 5. Input Berat / Jumlah -->
-                    <div class="form-group">
-                        <label for="inputBerat">5. Input Berat / Jumlah (Kg atau Pcs)</label>
-                        <input type="number" step="0.1" id="inputBerat" name="weightQty" placeholder="Contoh: 3.5" required>
-                        <small id="errorBerat" style="color: #e53e3e; font-size: 0.8rem; display: none; margin-top: 0.3rem;"></small>
-                    </div>
+      // ---------- Validasi realtime (sama dengan aturan server) ----------
+      function cekNama(val) {
+        if (!val) return 'Nama wajib diisi.';
+        if (val.length < 3) return 'Nama minimal 3 karakter (sekarang ' + val.length + ').';
+        return '';
+      }
+      function cekWa(val) {
+        var bersih = val.replace(/^\+/, '').replace(/[\s.-]/g, '');
+        if (!bersih) return 'Nomor WhatsApp wajib diisi.';
+        if (!/^\d+$/.test(bersih)) return 'Nomor WhatsApp hanya boleh berisi angka.';
+        if (bersih.length < 10 || bersih.length > 15) return 'Nomor WhatsApp harus 10-15 digit (sekarang ' + bersih.length + ' digit).';
+        return '';
+      }
+      function tampilError(input, el, pesan) {
+        el.textContent = pesan;
+        el.classList.toggle('hidden', !pesan);
+        if (input) input.setAttribute('aria-invalid', pesan ? 'true' : 'false');
+      }
 
-                    <!-- Estimasi Total Biaya -->
-                    <div class="estimation-box" style="background: var(--bg-light); padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
-                        <span>Estimasi Total Biaya:</span>
-                        <strong id="labelEstimasiTotal" style="font-size: 1.2rem; color: var(--primary-color);">Rp 0</strong>
-                    </div>
+      var form = document.getElementById('formPelanggan');
+      var inputNama = document.getElementById('inputNama');
+      var inputWa = document.getElementById('inputWa');
+      var inputCatatan = document.getElementById('inputCatatan');
+      var errorNama = document.getElementById('errorNama');
+      var errorWa = document.getElementById('errorWa');
+      var errorPaket = document.getElementById('errorPaket');
+      var btnKirim = document.getElementById('btnKirim');
+      var layarSukses = document.getElementById('layarSukses');
 
-                    <button type="submit" id="btnSubmit" class="btn-primary btn-submit" style="width: 100%;">Simpan Pesanan & Kirim Nota ke WhatsApp &rarr;</button>
-                </form>
-            </div>
-        </section>
-    </main>
+      inputNama.addEventListener('input', function () {
+        var v = inputNama.value.trim();
+        tampilError(inputNama, errorNama, v ? cekNama(v) : '');
+      });
+      inputWa.addEventListener('input', function () {
+        var v = inputWa.value.trim();
+        tampilError(inputWa, errorWa, v ? cekWa(v) : '');
+      });
+      form.querySelectorAll('input[name="kodePaket"]').forEach(function (r) {
+        r.addEventListener('change', function () { tampilError(null, errorPaket, ''); });
+      });
 
-    <!-- Footer Utama -->
-    <footer>
-        <p>&copy; 2026 <%= namaToko %>. Hak Cipta Dilindungi.</p>
-    </footer>
-
-    <!-- SCRIPT EVENT HANDLING & API FETCH -->
-    <script>
-        const inputNama = document.getElementById('inputNama');
-        const errorNama = document.getElementById('errorNama');
-        const inputWa = document.getElementById('inputWa');
-        const errorWa = document.getElementById('errorWa');
-        const inputBerat = document.getElementById('inputBerat');
-        const errorBerat = document.getElementById('errorBerat');
-        const pilihPaket = document.getElementById('pilihPaket');
-        const labelEstimasiTotal = document.getElementById('labelEstimasiTotal');
-
-        let hargaSatuan = 0;
-
-        // 1. Event Handling: Validasi Nama (Minimal 3 Karakter)
-        inputNama.addEventListener('input', function() {
-            const val = inputNama.value.trim();
-            if (val.length < 3 && val.length > 0) {
-                errorNama.style.display = 'block';
-                errorNama.innerText = `Nama pelanggan minimal 3 karakter (sekarang ${val.length}).`;
-                inputNama.style.borderColor = '#e53e3e';
-            } else {
-                errorNama.style.display = 'none';
-                inputNama.style.borderColor = '#e2e8f0';
-            }
+      // Tombol di kartu paket memilih paket di form lalu menggulir ke form.
+      document.querySelectorAll('[data-pilih-paket]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var radio = form.querySelector('input[name="kodePaket"][value="' + btn.getAttribute('data-pilih-paket') + '"]');
+          if (!radio) return;
+          radio.checked = true;
+          tampilError(null, errorPaket, '');
+          document.getElementById('form-pesanan').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+          inputNama.focus({ preventScroll: true });
         });
+      });
 
-        // 2. Event Handling: Validasi Nomor WhatsApp (Minimal 10 Digit)
-        inputWa.addEventListener('input', function() {
-            const val = inputWa.value.trim();
-            if (val.length < 10 && val.length > 0) {
-                errorWa.style.display = 'block';
-                errorWa.innerText = `Nomor WhatsApp minimal 10 digit (sekarang ${val.length} digit).`;
-                inputWa.style.borderColor = '#e53e3e';
-            } else {
-                errorWa.style.display = 'none';
-                inputWa.style.borderColor = '#e2e8f0';
-            }
-        });
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var nama = inputNama.value.trim();
+        var wa = inputWa.value.trim();
+        var paket = form.querySelector('input[name="kodePaket"]:checked');
 
-        // 3. Event Handling: Paket Dipilih
-        pilihPaket.addEventListener('change', function() {
-            const parts = pilihPaket.value.split('|');
-            hargaSatuan = parseInt(parts[1]) || 0;
-            hitungTotal();
-        });
-
-        // 4. Event Handling: Validasi Berat (Minimal 1)
-        inputBerat.addEventListener('input', function() {
-            const berat = parseFloat(inputBerat.value) || 0;
-            if (berat < 1 && inputBerat.value !== '') {
-                errorBerat.style.display = 'block';
-                errorBerat.innerText = 'Berat atau jumlah minimal bernilai 1.';
-                inputBerat.style.borderColor = '#e53e3e';
-            } else {
-                errorBerat.style.display = 'none';
-                inputBerat.style.borderColor = '#e2e8f0';
-            }
-            hitungTotal();
-        });
-
-        function hitungTotal() {
-            const berat = parseFloat(inputBerat.value) || 0;
-            const total = hargaSatuan * berat;
-            labelEstimasiTotal.innerText = 'Rp ' + total.toLocaleString('id-ID');
+        var eNama = cekNama(nama), eWa = cekWa(wa), ePaket = paket ? '' : 'Pilih salah satu paket.';
+        tampilError(inputNama, errorNama, eNama);
+        tampilError(inputWa, errorWa, eWa);
+        tampilError(null, errorPaket, ePaket);
+        if (eNama || eWa || ePaket) {
+          window.showToast('Periksa lagi isian yang ditandai merah.', 'warning');
+          (eNama ? inputNama : eWa ? inputWa : form.querySelector('input[name="kodePaket"]')).focus();
+          return;
         }
 
-        // 5. Fetch API: Cek Status Nota
-        async function handleCekStatus(e) {
-            e.preventDefault();
-            const idNota = document.getElementById('idNota').value.trim();
-            
-            try {
-                const response = await fetch(`/api/pesanan/${idNota}`);
-                const result = await response.json();
-
-                if (result.sukses) {
-                    const data = result.data;
-                    document.getElementById('preview-title').innerText = `Pesanan #${data.id} (${data.customerName})`;
-                    document.getElementById('preview-status').innerText = data.status;
-                    document.getElementById('preview-detail').innerText = `${data.service} (${data.weightQty})`;
-                    alert(`Status ditemukan: Pesanan #${data.id} milik ${data.customerName} saat ini berstatus "${data.status}"`);
-                } else {
-                    alert('Maaf, ID Nota tidak ditemukan di sistem.');
-                }
-            } catch (err) {
-                console.error('Gagal mengambil data:', err);
-                alert('Terjadi kesalahan koneksi ke server.');
-            }
+        var label = btnKirim.querySelector('[data-label]');
+        var labelAsli = label.textContent;
+        btnKirim.disabled = true;
+        label.textContent = 'Mengirim...';
+        try {
+          var res = await fetch('/api/pesanan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customerName: nama, phone: wa, kodePaket: paket.value, catatan: inputCatatan.value.trim() })
+          });
+          var hasil = await res.json();
+          if (!hasil.sukses) {
+            window.showToast(hasil.pesan || 'Data gagal disimpan.', 'danger');
+            return;
+          }
+          if (IS_STAF && window.kasirTambahAntrean) {
+            window.kasirTambahAntrean(hasil.data);
+            form.reset();
+            window.showToast('Pesanan #' + hasil.data.id + ' masuk antrean timbang.', 'success');
+          } else {
+            document.getElementById('nomorAntrean').textContent = '#' + hasil.data.id;
+            form.classList.add('hidden');
+            layarSukses.classList.remove('hidden');
+            layarSukses.focus();
+            window.showToast('Data tercatat. Nomor antrean #' + hasil.data.id + '.', 'success');
+          }
+        } catch (err) {
+          console.error('Gagal mengirim data:', err);
+          window.showToast('Tidak bisa terhubung ke server. Coba lagi.', 'danger');
+        } finally {
+          btnKirim.disabled = false;
+          label.textContent = labelAsli;
         }
+      });
 
-        // 6. Submit Simpan Pesanan (Kirim ke Backend POST /api/pesanan)
-        async function handleSimpanPesanan(e) {
-            e.preventDefault();
+      document.getElementById('btnIsiLagi').addEventListener('click', function () {
+        form.reset();
+        [inputNama, inputWa].forEach(function (i) { i.setAttribute('aria-invalid', 'false'); });
+        [errorNama, errorWa, errorPaket].forEach(function (el) { tampilError(null, el, ''); });
+        layarSukses.classList.add('hidden');
+        form.classList.remove('hidden');
+        inputNama.focus();
+      });
+    })();
+  </script>
 
-            const nama = inputNama.value.trim();
-            const whatsapp = inputWa.value.trim();
-            const catatan = document.getElementById('inputCatatan').value.trim();
-            const paketVal = pilihPaket.value;
-            const berat = inputBerat.value;
+  <% if (isStaf) { %>
+  <script>
+    // Bagian kasir: preview harga dari server, lalu simpan berat lewat PATCH /timbang.
+    (function () {
+      var NAMA_PAKET = <%- JSON.stringify(Object.fromEntries(daftarPaket.map(function (p) { return [p.kode, p.nama]; }))) %>;
+      var daftar = document.getElementById('daftarAntrean');
+      var kosong = document.getElementById('antreanKosong');
+      var jumlah = document.getElementById('jumlahAntrean');
+      var formKasir = document.getElementById('formKasir');
+      var inputBerat = document.getElementById('inputBerat');
+      var errorBerat = document.getElementById('errorBerat');
+      var btnProses = document.getElementById('btnProses');
+      var info = document.getElementById('ringkasanInfo');
+      var muat = document.getElementById('ringkasanMuat');
+      var hasilEl = document.getElementById('ringkasanHasil');
+      var timer = null;
+      var urutan = 0;
+      var rupiah = function (n) { return 'Rp' + Number(n).toLocaleString('id-ID'); };
 
-            if (!paketVal) {
-                alert('Silakan pilih kategori dan paket layanan terlebih dahulu.');
-                return;
-            }
+      function terpilih() {
+        var r = daftar.querySelector('input[name="pesananTimbang"]:checked');
+        return r ? r.value : null;
+      }
 
-            if (nama.length < 3) {
-                alert('Nama pelanggan minimal 3 karakter.');
-                return;
-            }
-
-            if (whatsapp.length < 10) {
-                alert('Nomor WhatsApp minimal 10 digit.');
-                return;
-            }
-
-            const [namaPaket, strHarga] = paketVal.split('|');
-            const hargaSatuan = parseInt(strHarga);
-            const totalHarga = hargaSatuan * parseFloat(berat);
-
-            const dataPesananBaru = {
-                customerName: nama,
-                phone: whatsapp,
-                service: namaPaket,
-                weightQty: berat + (namaPaket.includes('Bedcover') ? ' pcs' : ' kg'),
-                totalHarga: totalHarga,
-                catatan: catatan
-            };
-
-            try {
-                const response = await fetch('/api/pesanan', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(dataPesananBaru)
-                });
-
-                const result = await response.json();
-
-                if (result.sukses) {
-                    alert(`[SUKSES] Pesanan #${result.data.id} atas nama ${nama} berhasil disimpan ke Database PostgreSQL!\n\nNota digital & rincian total (Rp ${totalHarga.toLocaleString('id-ID')}) dikirim ke WhatsApp: ${whatsapp}`);
-                    document.getElementById('formInputPesanan').reset();
-                    labelEstimasiTotal.innerText = 'Rp 0';
-                } else {
-                    alert('Gagal menyimpan: ' + result.pesan);
-                }
-            } catch (err) {
-                console.error('Gagal menyimpan pesanan:', err);
-                alert('Terjadi kesalahan koneksi ke server.');
-            }
+      function setRingkasan(mode, teks) {
+        info.classList.toggle('hidden', mode !== 'info');
+        muat.classList.toggle('hidden', mode !== 'muat');
+        muat.classList.toggle('flex', mode === 'muat');
+        hasilEl.classList.toggle('hidden', mode !== 'hasil');
+        if (mode === 'info') {
+          info.textContent = teks;
+          info.className = 'mt-3 text-sm ' + (teks && teks.indexOf('Pilih') !== 0 ? 'text-danger-700 font-medium' : 'text-neutral-600');
         }
-    </script>
+        btnProses.disabled = mode !== 'hasil';
+      }
+
+      function cekBeratLokal(v) {
+        if (!v) return '';
+        if (!/^\d+([.,]\d{1,2})?$/.test(v)) return 'Berat harus angka, maksimal 2 angka di belakang koma.';
+        return '';
+      }
+
+      async function muatPreview() {
+        var id = terpilih();
+        var berat = inputBerat.value.trim();
+        var eLokal = cekBeratLokal(berat);
+        errorBerat.textContent = eLokal;
+        errorBerat.classList.toggle('hidden', !eLokal);
+        inputBerat.setAttribute('aria-invalid', eLokal ? 'true' : 'false');
+
+        if (!id || !berat || eLokal) {
+          setRingkasan('info', 'Pilih pesanan dan isi berat untuk melihat total.');
+          return;
+        }
+        var nomor = ++urutan;
+        setRingkasan('muat');
+        try {
+          var res = await fetch('/api/pesanan/' + encodeURIComponent(id) + '/preview-harga?beratKg=' + encodeURIComponent(berat));
+          var hasil = await res.json();
+          if (nomor !== urutan) return; // ada permintaan yang lebih baru
+          if (!hasil.sukses) {
+            setRingkasan('info', hasil.pesan || 'Harga gagal dihitung.');
+            return;
+          }
+          var d = hasil.data;
+          var label = daftar.querySelector('input[value="' + d.id + '"]');
+          var nama = label ? label.closest('label').querySelector('.font-semibold').textContent : '';
+          document.getElementById('rPesanan').textContent = '#' + d.id + (nama ? ' ' + nama : '');
+          document.getElementById('rPaket').textContent = d.namaPaket;
+          document.getElementById('rHitung').textContent = String(d.beratKg).replace('.', ',') + ' kg x ' + rupiah(d.hargaPerKg);
+          document.getElementById('rEstimasi').textContent = new Date(d.estimasiSelesai).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long' });
+          document.getElementById('rTotal').textContent = rupiah(d.totalHarga);
+          setRingkasan('hasil');
+        } catch (err) {
+          if (nomor !== urutan) return;
+          console.error('Preview harga gagal:', err);
+          setRingkasan('info', 'Tidak bisa terhubung ke server untuk menghitung harga.');
+        }
+      }
+
+      function jadwalPreview() {
+        clearTimeout(timer);
+        btnProses.disabled = true;
+        timer = setTimeout(muatPreview, 350);
+      }
+
+      inputBerat.addEventListener('input', jadwalPreview);
+      daftar.addEventListener('change', jadwalPreview);
+
+      function perbaruiJumlah() {
+        var n = daftar.querySelectorAll('li').length;
+        jumlah.textContent = n;
+        kosong.classList.toggle('hidden', n > 0);
+      }
+
+      // Tambah pesanan baru (dari bagian pelanggan) ke daftar tanpa muat ulang.
+      window.kasirTambahAntrean = function (p) {
+        var li = document.createElement('li');
+        var label = document.createElement('label');
+        label.className = 'flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border border-neutral-200 p-4 transition hover:border-primary-400 has-[:checked]:border-primary-600 has-[:checked]:bg-primary-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary-600';
+        var radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'pesananTimbang';
+        radio.value = p.id;
+        radio.className = 'mt-1 h-4 w-4 accent-primary-700';
+        var isi = document.createElement('span');
+        isi.className = 'min-w-0 flex-1';
+        var baris = document.createElement('span');
+        baris.className = 'flex flex-wrap items-baseline justify-between gap-x-3';
+        var judul = document.createElement('span');
+        judul.className = 'font-bold text-neutral-900';
+        judul.textContent = '#' + p.id + ' ';
+        var nm = document.createElement('span');
+        nm.className = 'font-semibold';
+        nm.textContent = p.customerName;
+        judul.appendChild(nm);
+        var jam = document.createElement('span');
+        jam.className = 'text-sm text-neutral-600';
+        jam.textContent = 'Baru';
+        baris.append(judul, jam);
+        var pk = document.createElement('span');
+        pk.className = 'mt-0.5 block text-sm text-neutral-700';
+        pk.textContent = NAMA_PAKET[p.kodePaket] || p.kodePaket;
+        isi.append(baris, pk);
+        if (p.catatan) {
+          var ct = document.createElement('span');
+          ct.className = 'mt-1 block break-words text-sm text-neutral-600';
+          ct.textContent = 'Catatan: ' + p.catatan;
+          isi.appendChild(ct);
+        }
+        label.append(radio, isi);
+        li.appendChild(label);
+        daftar.appendChild(li);
+        radio.checked = true;
+        perbaruiJumlah();
+        inputBerat.value = '';
+        setRingkasan('info', 'Pilih pesanan dan isi berat untuk melihat total.');
+        inputBerat.focus();
+      };
+
+      formKasir.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var id = terpilih();
+        var berat = inputBerat.value.trim();
+        if (!id || !berat) {
+          window.showToast('Pilih pesanan dan isi berat terlebih dahulu.', 'warning');
+          return;
+        }
+        btnProses.disabled = true;
+        btnProses.textContent = 'Menyimpan...';
+        try {
+          var res = await fetch('/api/pesanan/' + encodeURIComponent(id) + '/timbang', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ beratKg: berat })
+          });
+          var hasil = await res.json();
+          if (!hasil.sukses) {
+            window.showToast(hasil.pesan || 'Hasil timbang gagal disimpan.', res.status === 409 ? 'warning' : 'danger');
+            btnProses.disabled = false;
+            return;
+          }
+          var item = daftar.querySelector('input[value="' + id + '"]');
+          if (item) item.closest('li').remove();
+          perbaruiJumlah();
+          inputBerat.value = '';
+          setRingkasan('info', 'Pilih pesanan dan isi berat untuk melihat total.');
+          window.showToast('Pesanan #' + id + ' diproses. Total ' + rupiah(hasil.data.totalHarga) + '.', 'success');
+        } catch (err) {
+          console.error('Timbang gagal:', err);
+          window.showToast('Tidak bisa terhubung ke server. Coba lagi.', 'danger');
+          btnProses.disabled = false;
+        } finally {
+          btnProses.textContent = 'Simpan & Proses';
+        }
+      });
+    })();
+  </script>
+  <% } %>
 </body>
 </html>

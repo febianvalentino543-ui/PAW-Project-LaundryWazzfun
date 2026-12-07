@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <%- include('partials/head', { judul: judul }) %>
+</head>
+<body class="flex min-h-full flex-col bg-neutral-50 font-sans text-neutral-900 antialiased">
+    <%- include('partials/navbar', { user: locals.user, activePath: '' }) %>
+
+    <main class="flex flex-1 items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+        <div class="w-full max-w-lg text-center space-y-6">
+            <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-danger-100 text-danger-600 shadow-soft">
+                <i data-lucide="shield-alert" class="h-10 w-10"></i>
+            </div>
+            <div class="space-y-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-danger-100 px-3 py-1 text-xs font-bold text-danger-700">
+                    Error 403 &bull; Akses Ditolak
+                </span>
+                <h1 class="text-3xl font-extrabold tracking-tight text-neutral-900">Halaman ini khusus Owner</h1>
+                <p class="text-base text-neutral-600">
+                    <%= typeof pesan !== 'undefined' ? pesan : 'Anda tidak memiliki hak akses yang diperlukan untuk melihat halaman Dashboard Owner Wazzfun Laundry.' %>
+                </p>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+                <a href="/pegawai"
+                   class="inline-flex w-full sm:w-auto min-h-11 items-center justify-center rounded-xl bg-primary-700 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2">
+                    Buka Portal Pegawai
+                </a>
+                <a href="/"
+                   class="inline-flex w-full sm:w-auto min-h-11 items-center justify-center rounded-xl border border-neutral-300 bg-white px-6 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2">
+                    Kembali ke Beranda
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <%- include('partials/footer') %>
+
+    <script>
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>

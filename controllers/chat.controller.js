@@ -30,11 +30,15 @@ async function chat(req, res) {
   try {
     const { message } = req.body;
 
-    const reply = await askGemini(message);
+    // sesiId dipakai untuk mengelompokkan percakapan di tabel chat_log.
+    const hasil = await askGemini(message, { sesiId: req.sessionID || null });
 
     return sendResponse(res, {
       message: 'Berhasil dapat balasan',
-      data: { reply },
+      data: {
+        reply: hasil.reply,
+        eskalasi: hasil.eskalasi,
+      },
     });
   } catch (err) {
     // Detail lengkap hanya di terminal server, tidak dikirim ke pelanggan

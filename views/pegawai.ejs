@@ -1,250 +1,654 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-        <%= judul %>
-    </title>
-    <!-- Menghubungkan CSS Eksternal khusus pegawai -->
-    <link rel="stylesheet" href="/css/pegawai.css">
+  <%- include('partials/head', { judul: judul }) %>
 </head>
+<%
+  // Reading ini sebagai: papan kerja internal untuk pegawai shift, bahasa visual
+  // sama dengan beranda (fase 1). Dial ENERGY 1 / RHYTHM 1 / MOTION 1: layar ini
+  // dipakai berjam-jam sambil melipat cucian, jadi tenang dan terbaca menang atas gestur.
+  const pegawaiUser = (typeof user !== 'undefined' && user) ? user : null;
+  const namaShift = pegawaiUser
+    ? pegawaiUser.nama + (pegawaiUser.shift ? ' \u00b7 Shift ' + pegawaiUser.shift : '')
+    : 'Pegawai';
 
-<body>
+  // Warna kolom menandai tahap pengerjaan, bukan hiasan: netral saat menunggu,
+  // teal saat diproses, hangat saat disetrika, hijau saat selesai.
+  const gayaStatus = {
+    'Menunggu Timbang': { kartu: 'border-neutral-300 bg-neutral-100', angka: 'text-neutral-900', label: 'text-neutral-700', ikon: 'scale' },
+    'Diterima':         { kartu: 'border-primary-200 bg-primary-50',  angka: 'text-primary-800', label: 'text-primary-800', ikon: 'clipboard-check' },
+    'Sedang Dicuci':    { kartu: 'border-primary-200 bg-primary-50',  angka: 'text-primary-800', label: 'text-primary-800', ikon: 'washing-machine' },
+    'Sedang Disetrika': { kartu: 'border-accent-200 bg-accent-50',    angka: 'text-accent-800',  label: 'text-accent-800',  ikon: 'flame' },
+    'Siap Diambil':     { kartu: 'border-success-200 bg-success-50',  angka: 'text-success-800', label: 'text-success-800', ikon: 'package-check' }
+  };
 
-    <!-- Top Navigation Bar -->
-    <header class="top-bar">
-        <div class="brand">
-            <span class="brand-icon">🧺</span>
-            <h2>Wazzfun Monitoring & AI Chatbot</h2>
+  const hitungStatus = (s) => pesanan.filter((p) => p.status === s).length;
+  const inputBase = 'w-full min-h-11 rounded-xl border border-neutral-300 bg-white px-4 text-sm text-neutral-900 shadow-sm transition placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40';
+%>
+<body class="min-h-screen bg-neutral-50 font-sans text-neutral-800 antialiased">
+  <a href="#kontenUtama"
+     class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-xl focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Lewati ke konten</a>
+
+  <div class="lg:flex">
+    <div id="dashboardSidebar" class="fixed inset-y-0 left-0 z-40 hidden w-64 shadow-lift lg:static lg:z-auto lg:block lg:shadow-none">
+      <%- include('partials/sidebar', { user: pegawaiUser, activePath: '/pegawai' }) %>
+    </div>
+    <div id="sidebarOverlay" class="fixed inset-0 z-30 hidden bg-neutral-900/40 lg:hidden" aria-hidden="true"></div>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+
+      <!-- ============ 1. TOPBAR: nama + shift, Beranda, Keluar ============ -->
+      <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-neutral-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
+        <button type="button" id="sidebarToggle"
+                class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-neutral-300 text-neutral-700 transition hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 lg:hidden"
+                aria-controls="dashboardSidebar" aria-expanded="false" aria-label="Buka menu dashboard">
+          <i data-lucide="menu" class="h-5 w-5" aria-hidden="true"></i>
+        </button>
+
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-bold text-neutral-900">Papan pengerjaan</p>
+          <p class="truncate text-xs text-neutral-600"><%= namaShift %></p>
         </div>
-        <div class="user-profile">
-            <span class="user-role">Pegawai Shift 1</span>
-            <a href="/" class="btn-logout">Ke Landing Page</a>
+
+        <div class="flex shrink-0 items-center gap-2">
+          <a href="/" class="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2">Beranda</a>
+          <form action="/logout" method="POST" class="inline">
+            <button type="submit"
+                    class="inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-danger-50 px-3 text-xs font-semibold text-danger-700 transition hover:bg-danger-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-600 focus-visible:ring-offset-2">
+              Keluar
+            </button>
+          </form>
         </div>
-    </header>
+      </header>
 
-    <div class="layout-container">
-        <!-- Sidebar Filter Status -->
-        <aside class="sidebar">
-            <h3>Menu Navigasi</h3>
-            <ul class="filter-list">
-                <li class="filter-item active"><a href="/pegawai" style="text-decoration:none; color:inherit;">Portal
-                        Pegawai</a></li>
-                <li class="filter-item"><a href="/owner" style="text-decoration:none; color:inherit;">Owner
-                        Dashboard</a></li>
-            </ul>
-        </aside>
+      <main id="kontenUtama" class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
 
-        <!-- Main Workspace (Split View: Orders & WhatsApp AI Simulator) -->
-        <main class="content-area-split">
+        <% if (pesananGagal) { %>
+          <div class="mb-6 rounded-2xl bg-danger-50 p-5 text-sm text-danger-800 ring-1 ring-danger-200" role="alert">
+            <p class="font-semibold">Daftar pesanan gagal dimuat dari database.</p>
+            <p class="mt-1">Papan di bawah kosong bukan karena tidak ada cucian. Periksa koneksi database, lalu <a href="/pegawai" class="font-semibold underline underline-offset-4">muat ulang halaman</a>.</p>
+          </div>
+        <% } %>
 
-            <!-- Kolom Kiri: Daftar Pengerjaan Laundry -->
-            <div class="workspace-orders">
-                <div class="workspace-header">
-                    <div>
-                        <h1>Daftar Pengerjaan Laundry</h1>
-                        <p>Klik tombol status pada card pelanggan untuk memperbarui progres langsung ke Backend.</p>
-                    </div>
-                </div>
+        <!-- ============ 2. RINGKASAN PER STATUS ============ -->
+        <section aria-labelledby="judulRingkasan">
+          <h1 id="judulRingkasan" class="text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">Cucian yang sedang dikerjakan</h1>
+          <p class="mt-1 text-sm leading-relaxed text-neutral-600">
+            Tiap kartu pindah kolom begitu statusnya Anda majukan. Data menyegar sendiri setiap 15 detik.
+          </p>
 
-                <!-- List Card Pesanan Pelanggan -->
-                <div class="orders-grid" id="ordersContainer">
-                    <% pesanan.forEach(item=> { %>
-                        <div class="order-card" data-id="<%= item.id %>">
-                            <div class="card-top">
-                                <div>
-                                    <span class="order-id">#<%= item.id %></span>
-                                    <h3 class="client-name">
-                                        <%= item.customerName %>
-                                    </h3>
-                                    <span class="client-phone">📱 <%= item.phone %></span>
-                                </div>
-                                <span class="status-pill status-diterima" id="badge-<%= item.id %>">
-                                    <%= item.status %>
-                                </span>
-                            </div>
+          <ul class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label="Jumlah pesanan per status">
+            <% urutanStatus.forEach(function (st) { const g = gayaStatus[st]; %>
+              <li class="rounded-2xl border p-4 <%= g.kartu %>">
+                <p class="flex items-center gap-2 text-xs font-semibold <%= g.label %>">
+                  <i data-lucide="<%= g.ikon %>" class="h-4 w-4" aria-hidden="true"></i><%= st %>
+                </p>
+                <p class="mt-2 text-3xl font-extrabold tracking-tight <%= g.angka %>" data-ringkas="<%= st %>"><%= hitungStatus(st) %></p>
+              </li>
+            <% }); %>
+          </ul>
+        </section>
 
-                            <div class="card-info">
-                                <p><strong>Paket:</strong>
-                                    <%= item.service %>
-                                </p>
-                                <p><strong>Jumlah/Catatan:</strong>
-                                    <%= item.weightQty %>
-                                </p>
-                                <p class="time-stamp">⏱️ Masuk: <%= item.createdAt ? new
-                                        Date(item.createdAt).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
-                                        + ' WIB' : '-' %>
-                                </p>
-                            </div>
-
-                            <div class="step-control">
-                                <label>Update Status Pengerjaan:</label>
-                                <div class="step-buttons">
-                                    <button class="btn-step"
-                                        onclick="updateStatus('<%= item.id %>', 'Diterima')">Diterima</button>
-                                    <button class="btn-step"
-                                        onclick="updateStatus('<%= item.id %>', 'Sedang Dicuci')">Dicuci</button>
-                                    <button class="btn-step"
-                                        onclick="updateStatus('<%= item.id %>', 'Sedang Disetrika')">Disetrika</button>
-                                    <button class="btn-step btn-complete"
-                                        onclick="updateStatus('<%= item.id %>', 'Siap Diambil')">Siap Diambil</button>
-                                </div>
-                            </div>
-                        </div>
-                        <% }); %>
-                </div>
+        <!-- ============ 5. PENCARIAN & FILTER ============ -->
+        <section aria-labelledby="judulSaring" class="mt-8 rounded-3xl border border-neutral-200 bg-white p-4 shadow-soft sm:p-5">
+          <h2 id="judulSaring" class="sr-only">Cari dan saring pesanan</h2>
+          <div class="grid gap-4 sm:grid-cols-[1.4fr_1fr] lg:grid-cols-[1.6fr_1fr_auto] lg:items-end">
+            <div>
+              <label for="inputCari" class="mb-1.5 block text-sm font-semibold text-neutral-800">Cari pesanan</label>
+              <input type="search" id="inputCari" autocomplete="off"
+                     placeholder="Nama pelanggan atau nomor nota, contoh: Budi atau 12"
+                     aria-describedby="petunjukCari" class="<%= inputBase %>">
+              <p id="petunjukCari" class="mt-1.5 text-sm text-neutral-600">Cocok dengan nama pelanggan atau nomor nota.</p>
             </div>
 
-            <!-- Kolom Kanan: Simulasi WhatsApp AI Chatbot -->
-            <div class="whatsapp-simulator-wrapper">
-                <div class="wa-mockup-frame">
-                    <!-- WhatsApp Header -->
-                    <div class="wa-header">
-                        <div class="wa-contact-info">
-                            <div class="wa-avatar">🤖</div>
-                            <div>
-                                <h4>Wazzfun CS Bot</h4>
-                                <span class="wa-status">Online (Gemini AI)</span>
-                            </div>
-                        </div>
-                        <div class="wa-actions">📎 📞</div>
-                    </div>
-
-                    <!-- WhatsApp Chat Body -->
-                    <div class="wa-chat-body" id="waChatBody">
-                        <div class="wa-date-divider"><span>Hari Ini</span></div>
-                        <div class="wa-bubble incoming">
-                            Halo! Saya Asisten Virtual Wazzfun Laundry. Ada yang bisa dibantu? Ketik nomor HP member
-                            Anda untuk mengecek status pesanan aktif. 😊
-                            <span class="wa-time">11:46</span>
-                        </div>
-                    </div>
-
-                    <!-- WhatsApp Input Area -->
-                    <div class="wa-footer">
-                        <input type="text" id="waInputMessage" placeholder="Ketik pesan atau No. HP member..."
-                            onkeypress="handleWaKeyPress(event)">
-                        <button onclick="sendWaMessage()" class="wa-send-btn">➤</button>
-                    </div>
-                </div>
+            <div>
+              <label for="filterPaket" class="mb-1.5 block text-sm font-semibold text-neutral-800">Paket</label>
+              <select id="filterPaket" class="<%= inputBase %> cursor-pointer py-2.5">
+                <option value="">Semua paket</option>
+                <% Object.values(katalogPaket).forEach(function (p) { %>
+                  <option value="<%= p.kode %>"><%= p.nama %></option>
+                <% }); %>
+              </select>
             </div>
 
-        </main>
+            <button type="button" id="btnResetSaring"
+                    class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-neutral-300 bg-white px-5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2">
+              Bersihkan
+            </button>
+          </div>
+
+          <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-neutral-100 pt-4 text-sm text-neutral-600">
+            <span><span id="jumlahTampil" class="font-semibold text-neutral-900"><%= pesanan.length %></span> dari <span id="jumlahTotal" class="font-semibold text-neutral-900"><%= pesanan.length %></span> pesanan tampil</span>
+            <span id="tandaSegar" class="inline-flex items-center gap-1.5 text-neutral-600">
+              <i data-lucide="refresh-cw" class="h-3.5 w-3.5" aria-hidden="true"></i>Terakhir disegarkan <span id="waktuSegar">baru saja</span>
+            </span>
+          </p>
+        </section>
+
+        <!-- ============ 3 & 4. PAPAN KANBAN ============ -->
+        <section aria-labelledby="judulPapan" class="mt-8">
+          <h2 id="judulPapan" class="sr-only">Papan monitoring per status</h2>
+
+          <!-- Papan menggulir mendatar di tablet, menumpuk satu kolom di ponsel. -->
+          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            <% urutanStatus.forEach(function (st) { const g = gayaStatus[st]; %>
+              <section class="flex min-w-0 flex-col rounded-3xl border border-neutral-200 bg-neutral-100/70 p-3" aria-labelledby="kolom-<%= st.replace(/\s/g, '-') %>">
+                <div class="flex items-center justify-between gap-2 px-1 pb-3">
+                  <h3 id="kolom-<%= st.replace(/\s/g, '-') %>" class="truncate text-sm font-bold text-neutral-900"><%= st %></h3>
+                  <span class="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-neutral-700 ring-1 ring-neutral-200" data-kolom-jumlah="<%= st %>" aria-hidden="true">0</span>
+                </div>
+
+                <div class="flex flex-col gap-3" data-kolom="<%= st %>"></div>
+
+                <!-- Empty state per kolom: menyebut sebab, bukan "tidak ada data". -->
+                <p class="hidden rounded-2xl border border-dashed border-neutral-300 px-3 py-6 text-center text-xs leading-relaxed text-neutral-600"
+                   data-kolom-kosong="<%= st %>"></p>
+              </section>
+            <% }); %>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ 6. PANEL CHATBOT SIMULASI ============ -->
+  <!-- Desktop: panel tetap di kanan, bisa diciutkan. Ponsel: tombol mengambang. -->
+  <div id="waPanel"
+       class="fixed inset-x-0 bottom-0 z-40 hidden h-[80vh] flex-col overflow-hidden rounded-t-3xl border border-neutral-300 bg-white shadow-lift sm:inset-x-auto sm:right-4 sm:bottom-4 sm:h-[32rem] sm:w-[22rem] sm:rounded-3xl"
+       role="dialog" aria-modal="false" aria-labelledby="waJudul">
+    <div class="flex shrink-0 items-center justify-between gap-3 bg-[#005E54] px-4 py-3">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#005E54]">
+          <i data-lucide="bot" class="h-5 w-5" aria-hidden="true"></i>
+        </span>
+        <div class="min-w-0">
+          <p id="waJudul" class="truncate text-sm font-bold text-white">Simulasi chat pelanggan</p>
+          <p class="truncate text-xs text-[#A7F3D0]">Menjawab dari data pesanan</p>
+        </div>
+      </div>
+      <button type="button" id="waTutup"
+              class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#005E54]"
+              aria-label="Ciutkan panel simulasi chat">
+        <i data-lucide="chevron-down" class="h-5 w-5" aria-hidden="true"></i>
+      </button>
     </div>
 
-    <!-- Script Integrasi Update Status ke Backend & WhatsApp AI Chatbot -->
-    <script>
-        async function updateStatus(idNota, statusBaru) {
-            try {
-                const response = await fetch(`/api/pesanan/${idNota}/status`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: statusBaru })
-                });
-                const result = await response.json();
+    <div id="waChatBody" class="flex flex-1 flex-col gap-2 overflow-y-auto bg-[#EFEAE2] p-4" aria-live="polite" aria-atomic="false">
+      <p class="mx-auto rounded-md bg-[#E1F3FB] px-2.5 py-1 text-xs font-semibold text-[#54656F]">Hari ini</p>
+      <div class="max-w-[85%] self-start rounded-2xl rounded-tl-sm bg-white px-3 py-2 shadow-sm">
+        <p class="text-sm leading-relaxed text-neutral-800">Halo, ini simulasi chat pelanggan. Ketik nomor WhatsApp atau nomor nota untuk melihat jawaban yang akan diterima pelanggan.</p>
+      </div>
+    </div>
 
-                if (result.sukses) {
-                    alert(`[SUCCESS BACKEND]\nStatus Pesanan ${idNota} berhasil diperbarui menjadi: "${statusBaru}".`);
-                    document.getElementById(`badge-${idNota}`).innerText = statusBaru;
-                } else {
-                    alert('Gagal memperbarui status.');
-                }
-            } catch (err) {
-                console.error('Error:', err);
-                alert('Terjadi kesalahan koneksi server.');
+    <form id="waForm" class="flex shrink-0 items-center gap-2 border-t border-neutral-200 bg-[#F0F2F5] p-3">
+      <label for="waInput" class="sr-only">Pesan untuk asisten</label>
+      <input type="text" id="waInput" autocomplete="off" maxlength="500"
+             placeholder="Ketik nomor WA atau pertanyaan"
+             class="min-h-11 min-w-0 flex-1 rounded-full border border-neutral-300 bg-white px-4 text-sm text-neutral-900 transition placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40">
+      <button type="submit" id="waKirim"
+              class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#008069] text-white transition hover:bg-[#016B57] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008069] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-neutral-400"
+              aria-label="Kirim pesan">
+        <i data-lucide="send" class="h-5 w-5" aria-hidden="true"></i>
+      </button>
+    </form>
+  </div>
+
+  <button type="button" id="waBuka"
+          class="fixed bottom-5 right-5 z-30 inline-flex min-h-14 cursor-pointer items-center gap-2 rounded-full bg-primary-700 px-5 text-sm font-semibold text-white shadow-lift transition hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2"
+          aria-controls="waPanel" aria-expanded="false">
+    <i data-lucide="message-circle" class="h-5 w-5" aria-hidden="true"></i>
+    <span class="hidden sm:inline">Simulasi chat</span>
+    <span class="sr-only sm:hidden">Buka simulasi chat pelanggan</span>
+  </button>
+
+  <%- include('partials/toast') %>
+
+  <script>
+    (function () {
+      // Alur per paket dari server (services/statusFlow.js). Tombol hanya untuk langkah yang sah.
+      var ALUR = <%- JSON.stringify(alurPerPaket) %>;
+      var KATALOG = <%- JSON.stringify(katalogPaket) %>;
+      var KOLOM = <%- JSON.stringify(urutanStatus) %>;
+      var ROLE = <%- JSON.stringify(pegawaiUser ? pegawaiUser.role : 'pegawai') %>;
+      var PESAN_LIPAT = <%- JSON.stringify(pesanLipat) %>;
+      var MENUNGGU_TIMBANG = 'Menunggu Timbang';
+      var DISETRIKA = 'Sedang Disetrika';
+      var JEDA_SEGAR_MS = 15000;
+      var BATAS_MERAH_JAM = 24;
+
+      var daftarPesanan = <%- JSON.stringify(pesanan) %>;
+      var inputCari = document.getElementById('inputCari');
+      var filterPaket = document.getElementById('filterPaket');
+      var waktuSegar = document.getElementById('waktuSegar');
+
+      var rupiah = function (n) { return 'Rp' + Number(n).toLocaleString('id-ID'); };
+
+      function el(tag, kelas, teks) {
+        var node = document.createElement(tag);
+        if (kelas) node.className = kelas;
+        if (teks !== undefined) node.textContent = teks;
+        return node;
+      }
+
+      // ---------- Lama di status saat ini ----------
+      // updatedAt berubah setiap status maju, jadi selisihnya adalah lama di status ini.
+      function jamDiStatus(p) {
+        var acuan = p.updatedAt || p.createdAt;
+        if (!acuan) return null;
+        var selisih = Date.now() - new Date(acuan).getTime();
+        return selisih < 0 ? 0 : selisih / 3600000;
+      }
+
+      function teksLama(jam) {
+        if (jam === null) return 'Waktu masuk tidak tercatat';
+        if (jam < 1) return Math.max(1, Math.round(jam * 60)) + ' menit di status ini';
+        if (jam < 24) return Math.floor(jam) + ' jam di status ini';
+        var hari = Math.floor(jam / 24);
+        return hari + (hari === 1 ? ' hari' : ' hari') + ' di status ini';
+      }
+
+      // ---------- Tombol aksi kartu ----------
+      function tombolLanjut(teks, gaya, aksi) {
+        var b = el('button', 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ' + gaya, teks);
+        b.type = 'button';
+        b.addEventListener('click', function (e) { aksi(e.currentTarget); });
+        return b;
+      }
+
+      function tombolNonaktif(teks, alasan) {
+        // Tombol yang tidak berlaku tetap terlihat agar pegawai tahu langkah itu ada,
+        // tapi mati dan menyebut alasannya lewat tooltip sekaligus teks terbaca.
+        var wrap = el('div', 'w-full');
+        var b = el('button', 'inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-neutral-100 px-3 text-xs font-semibold text-neutral-600', teks);
+        b.type = 'button';
+        b.disabled = true;
+        b.title = alasan;
+        wrap.appendChild(b);
+        var ket = el('p', 'mt-1.5 flex items-start gap-1.5 text-xs leading-relaxed text-neutral-600');
+        var ikon = el('i', 'h-3.5 w-3.5 shrink-0 translate-y-0.5');
+        ikon.setAttribute('data-lucide', 'info');
+        ikon.setAttribute('aria-hidden', 'true');
+        ket.appendChild(ikon);
+        ket.appendChild(el('span', '', alasan));
+        wrap.appendChild(ket);
+        return wrap;
+      }
+
+      function kontrolKartu(p) {
+        var wadah = el('div', 'mt-3 border-t border-neutral-100 pt-3');
+        var alur = ALUR[p.kodePaket] || [];
+        var pos = alur.indexOf(p.status);
+
+        if (p.status === MENUNGGU_TIMBANG) {
+          // Harga ditentukan berat, jadi langkah ini hanya lewat kasir di beranda.
+          wadah.appendChild(tombolNonaktif('Lanjut ke: Diterima', 'Beratnya belum ditimbang. Timbang dulu di bagian kasir pada halaman Beranda.'));
+          var tautan = el('a', 'mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-neutral-300 bg-white px-3 text-xs font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2', 'Timbang di kasir');
+          tautan.href = '/#bagianKasir';
+          wadah.appendChild(tautan);
+          return wadah;
+        }
+
+        var berikut = pos >= 0 ? alur[pos + 1] : undefined;
+
+        if (berikut) {
+          var gaya = berikut === 'Siap Diambil'
+            ? 'bg-success-700 text-white hover:bg-success-800 focus-visible:ring-success-700'
+            : 'bg-primary-700 text-white hover:bg-primary-800 focus-visible:ring-primary-600';
+          wadah.appendChild(tombolLanjut('Lanjut ke: ' + berikut, gaya, function (btn) {
+            ubahStatus(p.id, berikut, null, btn);
+          }));
+        } else if (pos >= 0) {
+          wadah.appendChild(el('p', 'text-center text-xs font-semibold text-success-800', 'Selesai, menunggu diambil pelanggan.'));
+        } else {
+          wadah.appendChild(el('p', 'text-center text-xs font-medium text-danger-700', 'Status "' + p.status + '" tidak ada di alur paket ini.'));
+        }
+
+        // Cuci lipat tidak punya tahap setrika: tunjukkan langkahnya mati, sebut sebabnya.
+        if (alur.indexOf(DISETRIKA) === -1 && p.status === 'Sedang Dicuci') {
+          var mati = tombolNonaktif('Lanjut ke: Sedang Disetrika', PESAN_LIPAT);
+          mati.classList.add('mt-2');
+          wadah.appendChild(mati);
+        }
+
+        // Owner boleh mundur satu langkah dengan alasan (tidak ke Menunggu Timbang).
+        var sebelum = pos > 0 ? alur[pos - 1] : undefined;
+        if (ROLE === 'owner' && sebelum && sebelum !== MENUNGGU_TIMBANG) {
+          var kotak = el('div', 'mt-3 border-t border-dashed border-neutral-200 pt-3');
+          var idAlasan = 'alasan-' + p.id;
+          var label = el('label', 'mb-1.5 block text-xs font-semibold text-neutral-700', 'Alasan koreksi ke ' + sebelum);
+          label.setAttribute('for', idAlasan);
+          var isi = el('input', 'w-full min-h-11 rounded-xl border border-neutral-300 bg-white px-3 text-xs text-neutral-900 transition placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40');
+          isi.type = 'text';
+          isi.id = idAlasan;
+          isi.placeholder = 'Minimal 5 karakter';
+          kotak.appendChild(label);
+          kotak.appendChild(isi);
+          kotak.appendChild(tombolLanjut('Mundur ke: ' + sebelum, 'mt-2 border border-warning-200 bg-warning-50 text-warning-800 hover:bg-warning-100 focus-visible:ring-warning-600', function (btn) {
+            ubahStatus(p.id, sebelum, isi.value, btn);
+          }));
+          wadah.appendChild(kotak);
+        }
+
+        return wadah;
+      }
+
+      // ---------- Kartu ----------
+      function buatKartu(p) {
+        var paket = KATALOG[p.kodePaket];
+        var jam = jamDiStatus(p);
+        var lewatBatas = jam !== null && jam > BATAS_MERAH_JAM;
+
+        var kartu = el('article', 'rounded-2xl border bg-white p-4 shadow-sm ' + (lewatBatas ? 'border-danger-300' : 'border-neutral-200'));
+        kartu.setAttribute('data-kartu', p.id);
+
+        var atas = el('div', 'flex items-start justify-between gap-2');
+        var kiri = el('div', 'min-w-0');
+        kiri.appendChild(el('p', 'text-xs font-bold text-neutral-600', '#WZ-' + p.id));
+        kiri.appendChild(el('p', 'mt-0.5 truncate text-sm font-bold text-neutral-900', p.customerName));
+        atas.appendChild(kiri);
+
+        if (paket) {
+          // Badge memuat satu fakta yang menentukan alur status: ada setrika atau tidak.
+          var gayaBadge = paket.setrika
+            ? 'border-accent-200 bg-accent-50 text-accent-800'
+            : 'border-primary-200 bg-primary-50 text-primary-800';
+          atas.appendChild(el('span', 'shrink-0 rounded-lg border px-2 py-0.5 text-xs font-bold ' + gayaBadge, paket.setrika ? 'Setrika' : 'Lipat'));
+        }
+        kartu.appendChild(atas);
+
+        var rinci = el('dl', 'mt-3 space-y-1 text-xs');
+        function baris(label, nilai) {
+          var row = el('div', 'flex items-baseline justify-between gap-2');
+          row.appendChild(el('dt', 'text-neutral-600', label));
+          row.appendChild(el('dd', 'text-right font-semibold text-neutral-900', nilai));
+          rinci.appendChild(row);
+        }
+        baris('Paket', paket ? paket.nama : p.kodePaket);
+        baris('Berat', p.beratKg != null ? Number(p.beratKg) + ' kg' : 'Belum ditimbang');
+        baris('Total', p.totalHarga != null ? rupiah(p.totalHarga) : 'Menunggu timbang');
+        baris('Estimasi selesai', p.estimasiSelesai
+          ? new Date(p.estimasiSelesai).toLocaleDateString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short' })
+          : 'Belum ada');
+        kartu.appendChild(rinci);
+
+        // Lama di status: merah begitu lewat 24 jam, dengan kata "terlalu lama" agar
+        // tidak bergantung pada warna saja.
+        var lama = el('p', 'mt-3 flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold ' +
+          (lewatBatas ? 'bg-danger-50 text-danger-800' : 'bg-neutral-100 text-neutral-700'));
+        var ikonLama = el('i', 'h-3.5 w-3.5 shrink-0');
+        ikonLama.setAttribute('data-lucide', lewatBatas ? 'alert-triangle' : 'clock');
+        ikonLama.setAttribute('aria-hidden', 'true');
+        lama.appendChild(ikonLama);
+        lama.appendChild(el('span', '', teksLama(jam) + (lewatBatas ? ', terlalu lama' : '')));
+        kartu.appendChild(lama);
+
+        // Status notifikasi WhatsApp terakhir untuk pesanan ini. Ikon saja tidak cukup,
+        // jadi teks pendamping menyebut terkirim atau gagal. Alasan gagal ada di title.
+        if (p.notifTerakhir) {
+            var notif = p.notifTerakhir;
+            var notifTerkirim = notif.status === 'terkirim';
+            var barisNotif = el('p', 'mt-2 flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold ' +
+                (notifTerkirim ? 'bg-success-50 text-success-800' : 'bg-danger-50 text-danger-800'));
+            var ikonNotif = el('i', 'h-3.5 w-3.5 shrink-0');
+            ikonNotif.setAttribute('data-lucide', notifTerkirim ? 'send' : 'alert-triangle');
+            ikonNotif.setAttribute('aria-hidden', 'true');
+            barisNotif.appendChild(ikonNotif);
+            barisNotif.appendChild(el('span', '', 'Notifikasi WhatsApp ' + (notifTerkirim ? 'terkirim' : 'gagal')));
+            if (!notifTerkirim && notif.alasanGagal) {
+                barisNotif.title = notif.alasanGagal;
             }
+            kartu.appendChild(barisNotif);
         }
 
-        // Fungsi Simulasi Kirim Pesan ke Backend AI Chatbot (/api/chat)
-        async function sendWaMessage() {
-            const inputField = document.getElementById('waInputMessage');
-            const chatBody = document.getElementById('waChatBody');
-            const messageText = inputField.value.trim();
-
-            if (!messageText) return;
-
-            // Dapatkan jam sekarang format HH:MM
-            const now = new Date();
-            const timeString = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-
-            // 1. Tampilkan pesan user ke UI WhatsApp
-            const userBubble = document.createElement('div');
-            userBubble.className = 'wa-bubble outgoing';
-            userBubble.innerHTML = `${escapeHtml(messageText)} <span class="wa-time">${timeString}</span>`;
-            chatBody.appendChild(userBubble);
-
-            inputField.value = '';
-            chatBody.scrollTop = chatBody.scrollHeight;
-
-            // 2. Tampilkan indikator loading bot
-            const loadingBubble = document.createElement('div');
-            loadingBubble.className = 'wa-bubble incoming loading-bubble';
-            loadingBubble.id = 'botLoading';
-            loadingBubble.innerHTML = `Sedang mengetik...`;
-            chatBody.appendChild(loadingBubble);
-            chatBody.scrollTop = chatBody.scrollHeight;
-
-            try {
-                // 3. Kirim fetch ke endpoint backend AI (batas tunggu 40 detik)
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), 40000);
-
-                const response = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: messageText }),
-                    signal: controller.signal
-                });
-                clearTimeout(timer);
-                const data = await response.json();
-
-                // Hapus loading
-                document.getElementById('botLoading').remove();
-
-                // 4. Backend membalas { success, message, data: { reply } }
-                const teksBalasan = data.success && data.data && data.data.reply
-                    ? data.data.reply
-                    : (data.message || 'Maaf, terjadi kesalahan pada sistem.');
-
-                const botBubble = document.createElement('div');
-                botBubble.className = 'wa-bubble incoming';
-                botBubble.innerHTML = `${formatBotResponse(teksBalasan)} <span class="wa-time">${timeString}</span>`;
-                chatBody.appendChild(botBubble);
-                chatBody.scrollTop = chatBody.scrollHeight;
-
-            } catch (error) {
-                console.error('Error chat:', error);
-                const loading = document.getElementById('botLoading');
-                if (loading) loading.remove();
-
-                const pesanError = error.name === 'AbortError'
-                    ? 'Maaf, AI terlalu lama merespons. Coba lagi sebentar lagi.'
-                    : 'Maaf, koneksi ke server AI terganggu.';
-
-                const errBubble = document.createElement('div');
-                errBubble.className = 'wa-bubble incoming';
-                errBubble.innerHTML = `${pesanError} <span class="wa-time">${timeString}</span>`;
-                chatBody.appendChild(errBubble);
-                chatBody.scrollTop = chatBody.scrollHeight;
-            }
+        if (p.catatan) {
+          kartu.appendChild(el('p', 'mt-2 break-words text-xs leading-relaxed text-neutral-600', 'Catatan: ' + p.catatan));
         }
 
-        function handleWaKeyPress(event) {
-            if (event.key === 'Enter') {
-                sendWaMessage();
-            }
-        }
+        kartu.appendChild(kontrolKartu(p));
+        return kartu;
+      }
 
-        function escapeHtml(text) {
-            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        }
+      // ---------- Saring + gambar papan ----------
+      function cocok(p) {
+        var kunci = inputCari.value.trim().toLowerCase().replace(/^#?(wz-)?/, '');
+        var paket = filterPaket.value;
+        if (paket && p.kodePaket !== paket) return false;
+        if (!kunci) return true;
+        var nama = String(p.customerName || '').toLowerCase();
+        var namaPaket = String((KATALOG[p.kodePaket] || {}).nama || p.kodePaket).toLowerCase();
+        return nama.indexOf(kunci) !== -1 || String(p.id) === kunci || namaPaket.indexOf(kunci) !== -1;
+      }
 
-        function formatBotResponse(text) {
-            return escapeHtml(text).replace(/\n/g, '<br>');
+      function pesanKosong(status, adaSaringan, adaDiStatus) {
+        if (adaSaringan && adaDiStatus) return 'Ada cucian di kolom ini, tapi tidak cocok dengan pencarian Anda.';
+        if (adaSaringan) return 'Tidak ada hasil yang cocok di kolom ini.';
+        if (status === MENUNGGU_TIMBANG) return 'Belum ada cucian baru. Pesanan dari beranda masuk ke kolom ini.';
+        if (status === DISETRIKA) return 'Belum ada cucian yang masuk tahap setrika.';
+        if (status === 'Siap Diambil') return 'Belum ada cucian yang siap diambil hari ini.';
+        return 'Belum ada cucian di tahap ini.';
+      }
+
+      function gambarPapan() {
+        var adaSaringan = Boolean(inputCari.value.trim() || filterPaket.value);
+        var tampil = 0;
+
+        KOLOM.forEach(function (status) {
+          var wadah = document.querySelector('[data-kolom="' + status + '"]');
+          var kosong = document.querySelector('[data-kolom-kosong="' + status + '"]');
+          var badge = document.querySelector('[data-kolom-jumlah="' + status + '"]');
+          var ringkas = document.querySelector('[data-ringkas="' + status + '"]');
+          if (!wadah) return;
+
+          var semua = daftarPesanan.filter(function (p) { return p.status === status; });
+          var hasil = semua.filter(cocok);
+          tampil += hasil.length;
+
+          wadah.innerHTML = '';
+          hasil.forEach(function (p) { wadah.appendChild(buatKartu(p)); });
+
+          if (badge) badge.textContent = hasil.length;
+          if (ringkas) ringkas.textContent = semua.length;
+          if (kosong) {
+            kosong.textContent = pesanKosong(status, adaSaringan, semua.length > 0);
+            kosong.classList.toggle('hidden', hasil.length > 0);
+          }
+        });
+
+        document.getElementById('jumlahTampil').textContent = tampil;
+        document.getElementById('jumlahTotal').textContent = daftarPesanan.length;
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      // ---------- 4. Kirim perubahan status ----------
+      async function ubahStatus(id, status, alasan, tombol) {
+        var badan = { status: status };
+        if (alasan && alasan.trim()) badan.alasan = alasan.trim();
+
+        tombol.disabled = true;
+        try {
+          var res = await fetch('/api/pesanan/' + encodeURIComponent(id) + '/status', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(badan)
+          });
+          var hasil = await res.json();
+          if (!hasil.sukses) {
+            // Server menolak (422 aturan alur, 409 bentrok staf lain): tampilkan alasannya apa adanya.
+            window.showToast(hasil.pesan || 'Perubahan status ditolak server.', res.status === 409 ? 'warning' : 'danger');
+            tombol.disabled = false;
+            return;
+          }
+          window.showToast(hasil.pesan, 'success');
+          await segarkan();
+        } catch (err) {
+          console.error('Gagal mengubah status:', err);
+          window.showToast('Tidak bisa terhubung ke server. Coba lagi.', 'danger');
+          tombol.disabled = false;
         }
-    </script>
+      }
+
+      // ---------- 7. Auto-refresh tiap 15 detik ----------
+      async function segarkan() {
+        try {
+          var res = await fetch('/api/pesanan?notif=1', { headers: { Accept: 'application/json' } });
+          var hasil = await res.json();
+          if (!hasil.sukses || !Array.isArray(hasil.data)) {
+            waktuSegar.textContent = 'gagal, mencoba lagi';
+            return;
+          }
+          daftarPesanan = hasil.data;
+          gambarPapan();
+          waktuSegar.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        } catch (err) {
+          console.error('Gagal menyegarkan papan:', err);
+          waktuSegar.textContent = 'gagal, mencoba lagi';
+        }
+      }
+
+      inputCari.addEventListener('input', gambarPapan);
+      filterPaket.addEventListener('change', gambarPapan);
+      document.getElementById('btnResetSaring').addEventListener('click', function () {
+        inputCari.value = '';
+        filterPaket.value = '';
+        gambarPapan();
+        inputCari.focus();
+      });
+
+      gambarPapan();
+      waktuSegar.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      segarkan();
+      setInterval(segarkan, JEDA_SEGAR_MS);
+
+      // ---------- 6. Panel simulasi chat ----------
+      var panel = document.getElementById('waPanel');
+      var btnBuka = document.getElementById('waBuka');
+      var btnTutup = document.getElementById('waTutup');
+      var waForm = document.getElementById('waForm');
+      var waInput = document.getElementById('waInput');
+      var waKirim = document.getElementById('waKirim');
+      var waBody = document.getElementById('waChatBody');
+
+      function setPanel(buka) {
+        panel.classList.toggle('hidden', !buka);
+        panel.classList.toggle('flex', buka);
+        btnBuka.classList.toggle('hidden', buka);
+        btnBuka.setAttribute('aria-expanded', String(buka));
+        if (buka) waInput.focus();
+      }
+
+      btnBuka.addEventListener('click', function () { setPanel(true); });
+      btnTutup.addEventListener('click', function () {
+        setPanel(false);
+        btnBuka.focus();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !panel.classList.contains('hidden')) {
+          setPanel(false);
+          btnBuka.focus();
+        }
+      });
+
+      // Panel terbuka sejak awal di layar lebar, tersembunyi di balik tombol pada ponsel.
+      if (window.matchMedia('(min-width: 640px)').matches) {
+        panel.classList.remove('hidden');
+        panel.classList.add('flex');
+        btnBuka.classList.add('hidden');
+        btnBuka.setAttribute('aria-expanded', 'true');
+      }
+
+      function gelembung(teks, pihak) {
+        var keluar = pihak === 'keluar';
+        var b = el('div', 'max-w-[85%] rounded-2xl px-3 py-2 shadow-sm ' +
+          (keluar ? 'self-end rounded-tr-sm bg-[#D9FDD3]' : 'self-start rounded-tl-sm bg-white'));
+        var isi = el('p', 'whitespace-pre-line text-sm leading-relaxed text-neutral-800', teks);
+        b.appendChild(isi);
+        var jam = el('p', 'mt-1 text-right text-xs text-neutral-600',
+          new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+        b.appendChild(jam);
+        waBody.appendChild(b);
+        waBody.scrollTop = waBody.scrollHeight;
+        return b;
+      }
+
+      waForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var teks = waInput.value.trim();
+        if (!teks) return;
+
+        gelembung(teks, 'keluar');
+        waInput.value = '';
+        waKirim.disabled = true;
+
+        var menunggu = el('div', 'max-w-[85%] self-start rounded-2xl rounded-tl-sm bg-white px-3 py-2 shadow-sm');
+        menunggu.appendChild(el('p', 'text-sm text-neutral-600', 'Sedang mengetik...'));
+        waBody.appendChild(menunggu);
+        waBody.scrollTop = waBody.scrollHeight;
+
+        var batas = new AbortController();
+        var pewaktu = setTimeout(function () { batas.abort(); }, 40000);
+        try {
+          var res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: teks }),
+            signal: batas.signal
+          });
+          clearTimeout(pewaktu);
+          var data = await res.json();
+          menunggu.remove();
+          gelembung(
+            data.success && data.data && data.data.reply
+              ? data.data.reply
+              : (data.message || 'Maaf, terjadi kesalahan pada sistem.'),
+            'masuk'
+          );
+        } catch (err) {
+          clearTimeout(pewaktu);
+          console.error('Gagal mengirim pesan simulasi:', err);
+          menunggu.remove();
+          gelembung(
+            err.name === 'AbortError'
+              ? 'Asisten terlalu lama merespons. Coba lagi sebentar lagi.'
+              : 'Koneksi ke server asisten terganggu.',
+            'masuk'
+          );
+        } finally {
+          waKirim.disabled = false;
+          waInput.focus();
+        }
+      });
+
+      // ---------- Sidebar mobile ----------
+      var sidebar = document.getElementById('dashboardSidebar');
+      var overlay = document.getElementById('sidebarOverlay');
+      var toggle = document.getElementById('sidebarToggle');
+
+      function setSidebar(buka) {
+        sidebar.classList.toggle('hidden', !buka);
+        overlay.classList.toggle('hidden', !buka);
+        toggle.setAttribute('aria-expanded', String(buka));
+        if (buka) {
+          var tautanPertama = sidebar.querySelector('a');
+          if (tautanPertama) tautanPertama.focus();
+        }
+      }
+
+      toggle.addEventListener('click', function () {
+        setSidebar(sidebar.classList.contains('hidden'));
+      });
+      overlay.addEventListener('click', function () { setSidebar(false); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && window.innerWidth < 1024 && !sidebar.classList.contains('hidden')) {
+          setSidebar(false);
+          toggle.focus();
+        }
+      });
+      sidebar.querySelectorAll('a').forEach(function (tautan) {
+        tautan.addEventListener('click', function () {
+          if (window.innerWidth < 1024) setSidebar(false);
+        });
+      });
+    })();
+  </script>
 </body>
-
 </html>

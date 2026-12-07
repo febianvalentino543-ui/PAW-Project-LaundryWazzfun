@@ -1,10 +1,11 @@
 require('dotenv').config(); // WAJIB di baris paling atas agar .env terbaca
 
-// ... sisa kode app.js kamu
 const express = require('express');
 const path = require('path');
-const config = require('./config/config');
 const logger = require('./middlewares/logger');
+const sessionMiddleware = require('./middlewares/session');
+const { attachUser } = require('./middlewares/auth');
+const sequelize = require('./config/database');
 const routes = require('./routes');
 
 const app = express();
@@ -19,30 +20,21 @@ app.use(express.urlencoded({ extended: true }));
 
 // 3. Pasang Static Files (CSS, Gambar, dll dari folder public/views/assets)
 app.use(express.static(path.join(__dirname, 'public')));
-// Jika file CSS dan asset berada di dalam folder views, bisa juga di-mapping:
 app.use(express.static(path.join(__dirname, 'views')));
 
-// 4. Pasang Custom Logger Middleware (mencatat request ke logs/logger.md)
-app.use(logger);
+// 4. Pasang Express Session & Auth User Attach
+app.use(sessionMiddleware(sequelize));
+app.use(attachUser);
 
-// 5. Pasang Routing Utama Aplikasi
+// 5. Pasang Custom Logger Middleware (mencatat request ke logs/logger.md)
+//    Dinonaktifkan saat test agar logs/logger.md tidak terisi dari pengujian.
+if (process.env.NODE_ENV !== 'test') {
+    app.use(logger);
+}
+
+// 6. Pasang Routing Utama Aplikasi
 app.use('/', routes);
 
-const sequelize = require('./config/database');
-
-// Sinkronisasi model database
-sequelize.sync({ alter: true }) // alter: true akan menyesuaikan tabel jika ada perubahan kolom
-    .then(() => {
-        console.log('✅ Database PostgreSQL berhasil disinkronkan (Sequelize)');
-    })
-    .catch(err => {
-        console.error('❌ Gagal sinkronisasi database:', err);
-    });
-
-// 6. Jalankan Server
-app.listen(config.port, () => {
-  console.log(`==================================================`);
-  console.log(`🚀 Server ${config.appName} sedang berjalan!`);
-  console.log(`🔗 Akses web di: http://localhost:${config.port}`);
-  console.log(`==================================================`);
-});
+// app.js hanya menyusun & meng-export app Express.
+// Sinkronisasi database dan app.listen() ada di server.js.
+module.exports = app;

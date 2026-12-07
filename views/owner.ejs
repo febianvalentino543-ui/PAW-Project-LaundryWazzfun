@@ -1,175 +1,797 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= judul %></title>
-    <!-- Menghubungkan CSS Eksternal khusus owner -->
-    <link rel="stylesheet" href="/css/owner.css">
+  <%- include('partials/head', { judul: judul }) %>
+  <!-- Chart.js via CDN, deferred agar tidak memblokir render. Grafik hanya digambar bila ada data. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <style>
+    dialog::backdrop { background: rgba(15, 23, 42, 0.5); }
+  </style>
 </head>
-<body>
+<%
+  // Reading ini sebagai: dashboard monitoring operasional untuk owner UMKM,
+  // memakai bahasa visual Wazzfun dari fase 1 (teal air + aksen hangat).
+  // Dial ENERGY 1 / RHYTHM 2 / MOTION 1: angka dibaca tenang, grafik bergerak
+  // hanya saat perlu. Semua angka di bawah berasal dari tabel database.
+  const ownerUser = (typeof user !== 'undefined' && user) ? user : null;
+  const kpi = statistik.kpi;
+  const dataChat = statistik.chat;
+  const prd = statistik.prd;
+  const adaChat = dataChat.totalPercakapan > 0;
 
-    <!-- Top Navigation Bar -->
-    <header class="top-bar">
-        <div class="brand">
-            <span class="brand-icon">👑</span>
-            <h2>Wazzfun Owner Dashboard</h2>
-        </div>
-        <div class="user-profile">
-            <span class="user-role">Bpk. Umuh Muchtar (Owner)</span>
-            <a href="/" class="btn-logout">Ke Landing Page</a>
-        </div>
-    </header>
+  const fmtAngka = (n) => Number(n || 0).toLocaleString('id-ID');
+  const fmtRupiah = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+  const fmtDurasi = (ms) => {
+    if (ms == null) return null;
+    if (ms < 1000) return Math.round(ms) + ' md';
+    const detik = ms / 1000;
+    if (detik < 60) return detik.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' detik';
+    const menit = detik / 60;
+    if (menit < 60) return menit.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' menit';
+    const jam = menit / 60;
+    if (jam < 24) return jam.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jam';
+    return (jam / 24).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' hari';
+  };
+  const fmtPersen = (v) => v == null ? null : Number(v).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
+  const fmtWaktu = (t) => t
+    ? new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(t)) + ' WIB'
+    : '-';
+  const batasi = (n) => Math.max(0, Math.min(100, Number(n) || 0));
 
-    <div class="layout-container">
-        <!-- Sidebar Navigasi -->
-        <aside class="sidebar">
-            <h3>Menu Navigasi</h3>
-            <ul class="filter-list">
-                <li class="filter-item"><a href="/pegawai" style="text-decoration:none; color:inherit;">Portal Pegawai</a></li>
-                <li class="filter-item active"><a href="/owner" style="text-decoration:none; color:inherit;">Owner Dashboard</a></li>
-            </ul>
-        </aside>
+  const daftarFilter = [
+    { kode: 'hari', label: 'Hari ini' },
+    { kode: '7h', label: '7 hari' },
+    { kode: '30h', label: '30 hari' }
+  ];
 
-        <!-- Main Workspace -->
-        <main class="content-area">
-            <div class="workspace-header">
-                <div>
-                    <h1>Rekap Performa & Monitoring Usaha</h1>
-                    <p>Pantau statistik chatbot AI, rekap pesanan harian, dan tangani eskalasi komplain khusus.</p>
-                </div>
-            </div>
+  const kartuKpi = [
+    {
+      label: 'Pesanan masuk',
+      nilai: fmtAngka(kpi.pesananMasuk),
+      ket: 'Pesanan yang dibuat pada periode ini.',
+      ikon: 'receipt-text'
+    },
+    {
+      label: 'Pendapatan',
+      nilai: fmtRupiah(kpi.pendapatan),
+      ket: 'Jumlah total harga pesanan periode ini yang sudah ditimbang.',
+      ikon: 'wallet'
+    },
+    {
+      label: 'Pesanan selesai',
+      nilai: fmtAngka(kpi.pesananSelesai),
+      ket: 'Mencapai status Siap Diambil pada periode ini.',
+      ikon: 'package-check'
+    },
+    {
+      label: 'Rata-rata waktu proses',
+      nilai: fmtDurasi(kpi.rataProsesMs) || 'Belum ada',
+      ket: kpi.rataProsesMs == null
+        ? 'Belum ada pesanan selesai untuk dihitung.'
+        : 'Dari pesanan masuk sampai Siap Diambil.',
+      ikon: 'timer'
+    }
+  ];
 
-            <!-- Kartu Statistik / Metrik Utama -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon">📦</div>
-                    <div>
-                        <h4 id="stat-total-pesanan"><%= stats.totalPesanan || 12 %></h4>
-                        <p>Total Pesanan Hari Ini</p>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon">⚡</div>
-                    <div>
-                        <h4 id="stat-avg-respon"><%= stats.avgResponBot || '< 2 Detik' %></h4>
-                        <p>Kecepatan Respon AI Bot</p>
-                    </div>
-                </div>
-                <div class="stat-card alert-card">
-                    <div class="stat-icon">⚠️</div>
-                    <div>
-                        <h4 id="stat-eskalasi"><%= stats.totalEskalasi || 2 %></h4>
-                        <p>Komplain / Eskalasi Masuk</p>
-                    </div>
-                </div>
-            </div>
+  const daftarMetrik = [
+    {
+      kode: 'M-01',
+      judul: 'Respons pegawai menimbang pesanan baru',
+      ket: 'Rata-rata jeda dari pesanan masuk sampai status pertama diubah pegawai (StatusLog).',
+      nilai: prd.m01.nilaiMs,
+      targetMs: prd.m01.targetMs,
+      sampel: prd.m01.sampel,
+      satuanSampel: 'pesanan',
+      lolos: prd.m01.lolos
+    },
+    {
+      kode: 'M-02',
+      judul: 'Waktu balas bot',
+      ket: 'Rata-rata waktu dari pesan masuk sampai balasan siap (ChatLog).',
+      nilai: prd.m02.nilaiMs,
+      targetMs: prd.m02.targetMs,
+      sampel: prd.m02.sampel,
+      satuanSampel: 'pesan',
+      lolos: prd.m02.lolos
+    }
+  ];
 
-            <!-- Seksi Tabel Rekap & Eskalasi Komplain -->
-            <div class="dashboard-sections-grid">
-                
-                <!-- Kolom Kiri: Log Eskalasi & Chat Khusus Owner (US-05) -->
-                <section class="dashboard-card">
-                    <div class="card-title-box">
-                        <h3>🚨 Log Eskalasi AI (Penanganan Khusus)</h3>
-                        <span class="badge-tag-alt">Butuh Perhatian</span>
-                    </div>
-                    <p class="section-desc">Pesan dari pelanggan yang tidak dapat dijawab oleh AI (misal: komplain pakaian rusak atau layanan khusus) dialihkan langsung ke Anda.</p>
-                    
-                    <div class="table-responsive">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>ID Nota</th>
-                                    <th>Pelanggan</th>
-                                    <th>Isi Kendala</th>
-                                    <th>Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="escalationTableBody">
-                                <% if (locals.eskalasiList && eskalasiList.length > 0) { %>
-                                    <% eskalasiList.forEach(item => { %>
-                                        <tr>
-                                            <td><strong>#<%= item.id %></strong></td>
-                                            <td><%= item.customerName %> <br><small class="text-muted"><%= item.phone %></small></td>
-                                            <td><%= item.issue %></td>
-                                            <td>
-                                                <a href="https://wa.me/<%= item.phone %>?text=Halo%20Bpk/Ibu%20<%= item.customerName %>,%20menanggapi%20kendala%20pesanan%20%23<%= item.id %>..." target="_blank" class="btn-action-wa">Balas WA</a>
-                                            </td>
-                                        </tr>
-                                    <% }); %>
-                                <% } else { %>
-                                    <tr>
-                                        <td><strong>#WZ-1002</strong></td>
-                                        <td>Siti Rahma <br><small class="text-muted">08123456789</small></td>
-                                        <td>Ada noda luntur di kerah kemeja putih.</td>
-                                        <td>
-                                            <a href="https://wa.me/628123456789?text=Halo%20Siti%20Rahma,%20terkait%20kendala%20pesanan%20%23WZ-1002..." target="_blank" class="btn-action-wa">Balas WA</a>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>#WZ-1005</strong></td>
-                                        <td>Budi Santoso <br><small class="text-muted">08987654321</small></td>
-                                        <td>Minta ubah jadwal pengiriman jam 8 malam.</td>
-                                        <td>
-                                            <a href="https://wa.me/628987654321?text=Halo%20Budi%20Santoso,%20terkait%20pesanan..." target="_blank" class="btn-action-wa">Balas WA</a>
-                                        </td>
-                                    </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+  const inputBase = 'w-full min-h-11 rounded-xl border border-neutral-300 bg-white px-4 text-sm text-neutral-900 shadow-sm transition placeholder:text-neutral-500 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40';
+  const tombolUtama = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary-700 px-5 text-sm font-semibold text-white transition hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-neutral-400';
+  const tombolNetral = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-neutral-500';
+%>
+<body class="min-h-screen bg-neutral-50 font-sans text-neutral-800 antialiased">
+  <a href="#kontenUtama"
+     class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-xl focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white">Lewati ke konten</a>
 
-                <!-- Kolom Kanan: Monitoring Kinerja Pegawai & Sistem -->
-                <section class="dashboard-card">
-                    <div class="card-title-box">
-                        <h3>📊 Performa & Target Metrik (PRD)</h3>
-                        <span class="badge-online">Sistem Stabil</span>
-                    </div>
-                    <p class="section-desc">Evaluasi kesesuaian target metrik operasional (M-01 & M-02).</p>
-
-                    <div class="metric-progress-list">
-                        <div class="metric-item">
-                            <div class="metric-info">
-                                <span>M-01: Waktu Pegawai Update Status (&le; 1 Menit)</span>
-                                <strong class="text-success">Rata-rata: 35 Detik</strong>
-                            </div>
-                            <div class="progress-bar-wrapper">
-                                <div class="progress-bar-fill" style="width: 90%; background: #38a169;"></div>
-                            </div>
-                        </div>
-
-                        <div class="metric-item">
-                            <div class="metric-info">
-                                <span>M-02: Kecepatan Chat Balas Bot (&le; 5 Menit)</span>
-                                <strong class="text-success">Rata-rata: 4 Detik</strong>
-                            </div>
-                            <div class="progress-bar-wrapper">
-                                <div class="progress-bar-fill" style="width: 98%; background: #2b6cb0;"></div>
-                            </div>
-                        </div>
-
-                        <div class="metric-item">
-                            <div class="metric-info">
-                                <span>Akurasi Chatbot AI (Anti-Hallucination)</span>
-                                <strong class="text-success">100% Data Valid</strong>
-                            </div>
-                            <div class="progress-bar-wrapper">
-                                <div class="progress-bar-fill" style="width: 100%; background: #319795;"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="info-mitigasi-box">
-                        <h4>💡 Catatan Mitigasi Risiko:</h4>
-                        <p>Sistem otomatis mengirim pengingat jika ada pesanan yang tertahan di satu status lebih dari 24 jam untuk mencegah komplain keterlambatan.</p>
-                    </div>
-                </section>
-
-            </div>
-        </main>
+  <div class="lg:flex">
+    <div id="dashboardSidebar" class="fixed inset-y-0 left-0 z-40 hidden w-64 shadow-lift lg:static lg:z-auto lg:block lg:shadow-none">
+      <%- include('partials/sidebar', { user: ownerUser, activePath: '/owner' }) %>
     </div>
+    <div id="sidebarOverlay" class="fixed inset-0 z-30 hidden bg-neutral-900/40 lg:hidden" aria-hidden="true"></div>
 
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-neutral-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
+        <button type="button" id="sidebarToggle"
+                class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-neutral-300 text-neutral-700 transition hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 lg:hidden"
+                aria-controls="dashboardSidebar" aria-expanded="false" aria-label="Buka menu dashboard">
+          <i data-lucide="menu" class="h-5 w-5" aria-hidden="true"></i>
+        </button>
+
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-bold text-neutral-900">Dashboard owner</p>
+          <p class="truncate text-xs text-neutral-600"><%= ownerUser ? ownerUser.nama : 'Owner' %></p>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-2">
+          <a href="/" class="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-semibold text-primary-700 transition hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2">Beranda</a>
+          <form action="/logout" method="POST" class="inline">
+            <button type="submit"
+                    class="inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-danger-50 px-3 text-xs font-semibold text-danger-700 transition hover:bg-danger-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-600 focus-visible:ring-offset-2">
+              Keluar
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <main id="kontenUtama" class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+
+        <% if (galat) { %>
+          <div class="mb-6 rounded-2xl bg-danger-50 p-5 text-sm text-danger-800 ring-1 ring-danger-200" role="alert">
+            <p class="font-semibold">Statistik gagal dihitung dari database.</p>
+            <p class="mt-1">Angka di bawah dikosongkan, bukan diisi contoh. Periksa koneksi database lalu <a href="/owner?periode=<%= statistik.periode.kode %>" class="font-semibold underline underline-offset-4">muat ulang halaman</a>.</p>
+          </div>
+        <% } %>
+
+        <!-- ============ JUDUL + FILTER PERIODE ============ -->
+        <section aria-labelledby="judulOwner" class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h1 id="judulOwner" class="text-xl font-extrabold tracking-tight text-neutral-900 sm:text-2xl">Performa usaha</h1>
+            <p class="mt-1 max-w-2xl text-sm leading-relaxed text-neutral-600">
+              Semua angka dihitung dari pesanan, StatusLog, ChatLog, dan Eskalasi. Periode aktif:
+              <span class="font-semibold text-neutral-900"><%= statistik.periode.label %></span>.
+            </p>
+          </div>
+
+          <nav aria-label="Pilih periode statistik" class="shrink-0">
+            <span class="mb-1.5 block text-xs font-semibold text-neutral-600">Periode</span>
+            <div class="inline-flex rounded-xl border border-neutral-300 bg-white p-1">
+              <% daftarFilter.forEach(function (filter) { const aktif = statistik.periode.kode === filter.kode; %>
+                <a href="/owner?periode=<%= filter.kode %>"
+                   class="inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 <%= aktif ? 'bg-primary-700 text-white' : 'text-neutral-700 hover:bg-neutral-100' %>"
+                   <%- aktif ? 'aria-current="page"' : '' %>><%= filter.label %></a>
+              <% }); %>
+            </div>
+          </nav>
+        </section>
+
+        <!-- ============ KARTU KPI ============ -->
+        <section aria-labelledby="judulKpi" class="mt-6">
+          <h2 id="judulKpi" class="sr-only">Ringkasan pesanan</h2>
+          <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <% kartuKpi.forEach(function (kartu, indeks) { %>
+              <li class="rounded-3xl border p-5 <%= indeks === 1 ? 'border-primary-200 bg-primary-50' : 'border-neutral-200 bg-white' %>">
+                <p class="flex items-center gap-2 text-xs font-semibold text-neutral-700">
+                  <i data-lucide="<%= kartu.ikon %>" class="h-4 w-4" aria-hidden="true"></i><%= kartu.label %>
+                </p>
+                <p class="mt-3 break-words text-2xl font-extrabold tracking-tight text-neutral-900"><%= kartu.nilai %></p>
+                <p class="mt-1 text-xs leading-relaxed text-neutral-600"><%= kartu.ket %></p>
+              </li>
+            <% }); %>
+          </ul>
+          <% if (kpi.pesananMasuk === 0) { %>
+            <p class="mt-3 rounded-2xl border border-dashed border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-600">
+              Belum ada pesanan yang dibuat pada periode ini. Angka nol di atas adalah hasil hitung database, bukan contoh.
+            </p>
+          <% } %>
+        </section>
+
+        <!-- ============ CHATBOT AI ============ -->
+        <section aria-labelledby="judulChat" class="mt-8">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 id="judulChat" class="text-lg font-extrabold tracking-tight text-neutral-900">Chatbot AI</h2>
+              <p class="mt-1 text-sm text-neutral-600">Sumber: tabel <code class="rounded bg-neutral-100 px-1.5 py-0.5 text-xs">chat_log</code>, satu baris untuk tiap pesan yang diproses.</p>
+            </div>
+            <span class="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700">
+              Model utama: <%= dataChat.modelUtama || 'belum dikonfigurasi' %>
+            </span>
+          </div>
+
+          <div class="mt-4 grid gap-4 lg:grid-cols-5">
+            <div class="rounded-3xl border border-neutral-200 bg-white p-5 lg:col-span-2">
+              <dl class="divide-y divide-neutral-100">
+                <div class="flex items-baseline justify-between gap-4 py-2.5 first:pt-0">
+                  <dt class="text-sm text-neutral-600">Total percakapan</dt>
+                  <dd class="text-lg font-extrabold text-neutral-900"><%= fmtAngka(dataChat.totalPercakapan) %></dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt class="text-sm text-neutral-600">Rata-rata respons</dt>
+                  <dd class="text-lg font-extrabold text-neutral-900"><%= fmtDurasi(dataChat.rataResponsMs) || '-' %></dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt class="text-sm text-neutral-600">p95 respons</dt>
+                  <dd class="text-lg font-extrabold text-neutral-900"><%= fmtDurasi(dataChat.p95ResponsMs) || '-' %></dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-4 py-2.5">
+                  <dt class="text-sm text-neutral-600">Jam tersibuk</dt>
+                  <dd class="text-right text-sm font-extrabold text-neutral-900">
+                    <% if (dataChat.jamTersibuk) { %>
+                      <%= dataChat.jamTersibuk.label %>
+                      <span class="block text-xs font-medium text-neutral-600"><%= fmtAngka(dataChat.jamTersibuk.jumlah) %> pesan</span>
+                    <% } else { %>
+                      -
+                    <% } %>
+                  </dd>
+                </div>
+                <div class="flex items-baseline justify-between gap-4 py-2.5 last:pb-0">
+                  <dt class="text-sm text-neutral-600">Model cadangan terpakai</dt>
+                  <dd class="text-lg font-extrabold text-neutral-900"><%= fmtAngka(dataChat.modelCadangan) %> kali</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="rounded-3xl border border-neutral-200 bg-white p-5 lg:col-span-3">
+              <div class="grid gap-4 sm:grid-cols-3">
+                <% [
+                  { label: 'Dijawab', nilai: dataChat.persenDijawab, warna: 'bg-success-600' },
+                  { label: 'Dieskalasi', nilai: dataChat.persenDieskalasi, warna: 'bg-accent-500' },
+                  { label: 'Error teknis', nilai: dataChat.persenError, warna: 'bg-danger-500' }
+                ].forEach(function (rasio) { %>
+                  <div>
+                    <div class="flex items-baseline justify-between gap-2">
+                      <p class="text-xs font-semibold text-neutral-700"><%= rasio.label %></p>
+                      <p class="text-sm font-extrabold text-neutral-900"><%= fmtPersen(rasio.nilai) || '-' %></p>
+                    </div>
+                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+                      <div class="h-2 rounded-full <%= rasio.warna %>" style="width: <%= batasi(rasio.nilai) %>%"></div>
+                    </div>
+                  </div>
+                <% }); %>
+              </div>
+
+              <div class="mt-5 border-t border-neutral-100 pt-4">
+                <h3 class="text-sm font-bold text-neutral-900">Percakapan per hari</h3>
+                <% if (adaChat) { %>
+                  <div class="mt-3 h-56">
+                    <canvas id="grafikChat" aria-label="Grafik jumlah percakapan per hari" role="img"></canvas>
+                  </div>
+                  <p id="grafikGagal" class="mt-3 hidden rounded-xl bg-warning-50 px-3 py-2 text-sm text-warning-800" role="status">
+                    Grafik tidak dapat dimuat. Angka per hari tetap tersedia di bawah ini.
+                  </p>
+                  <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600">
+                    <% dataChat.perHari.forEach(function (hari) { %>
+                      <li><span class="font-semibold text-neutral-900"><%= hari.label %>:</span> <%= fmtAngka(hari.jumlah) %></li>
+                    <% }); %>
+                  </ul>
+                <% } else { %>
+                  <div class="mt-3 flex h-40 items-center justify-center rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-4 text-center text-sm text-neutral-600">
+                    Belum ada percakapan chatbot pada periode ini. Grafik akan muncul setelah pesan pertama tercatat.
+                  </div>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ METRIK PRD + PERFORMA PEGAWAI ============ -->
+        <div class="mt-8 grid gap-4 xl:grid-cols-5">
+          <section aria-labelledby="judulMetrik" class="rounded-3xl border border-neutral-200 bg-white p-5 xl:col-span-3">
+            <h2 id="judulMetrik" class="text-lg font-extrabold tracking-tight text-neutral-900">Target metrik PRD</h2>
+            <p class="mt-1 text-sm text-neutral-600">Lolos berarti capaian nyata di bawah atau sama dengan target.</p>
+
+            <div class="mt-4 space-y-4">
+              <% daftarMetrik.forEach(function (metrik) { %>
+                <div class="rounded-2xl border border-neutral-200 p-4">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-neutral-600"><%= metrik.kode %></p>
+                      <h3 class="mt-0.5 text-sm font-bold text-neutral-900"><%= metrik.judul %></h3>
+                      <p class="mt-1 text-xs leading-relaxed text-neutral-600"><%= metrik.ket %></p>
+                    </div>
+                    <% if (metrik.nilai == null) { %>
+                      <span class="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-700">Belum ada data</span>
+                    <% } else if (metrik.lolos) { %>
+                      <span class="rounded-lg bg-success-50 px-2.5 py-1 text-xs font-bold text-success-800 ring-1 ring-success-200">Lolos</span>
+                    <% } else { %>
+                      <span class="rounded-lg bg-danger-50 px-2.5 py-1 text-xs font-bold text-danger-800 ring-1 ring-danger-200">Belum lolos</span>
+                    <% } %>
+                  </div>
+
+                  <div class="mt-3 flex items-baseline justify-between gap-3">
+                    <p class="text-sm font-extrabold text-neutral-900">
+                      <%= metrik.nilai == null ? '-' : fmtDurasi(metrik.nilai) %>
+                      <span class="ml-1 text-xs font-medium text-neutral-600">dari <%= fmtAngka(metrik.sampel) %> <%= metrik.satuanSampel %></span>
+                    </p>
+                    <p class="text-xs font-semibold text-neutral-700">Target &le; <%= fmtDurasi(metrik.targetMs) %></p>
+                  </div>
+
+                  <div class="mt-2 h-2 overflow-hidden rounded-full bg-neutral-100" aria-hidden="true">
+                    <div class="h-2 rounded-full <%= metrik.nilai == null ? 'bg-neutral-300' : (metrik.lolos ? 'bg-success-600' : 'bg-danger-500') %>"
+                         style="width: <%= metrik.nilai == null ? 0 : batasi((metrik.nilai / metrik.targetMs) * 100) %>%"></div>
+                  </div>
+                  <% if (metrik.nilai != null) { %>
+                    <p class="mt-1 text-xs text-neutral-600">Memakai <%= Math.round((metrik.nilai / metrik.targetMs) * 100) %>% dari batas waktu target.</p>
+                  <% } %>
+                </div>
+              <% }); %>
+            </div>
+          </section>
+
+          <section aria-labelledby="judulPerforma" class="rounded-3xl border border-neutral-200 bg-white p-5 xl:col-span-2">
+            <h2 id="judulPerforma" class="text-lg font-extrabold tracking-tight text-neutral-900">Performa pegawai</h2>
+            <p class="mt-1 text-sm text-neutral-600">Jumlah perubahan status yang dicatat StatusLog pada periode ini.</p>
+
+            <% if (statistik.performaPegawai.length === 0) { %>
+              <div class="mt-4 rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center text-sm text-neutral-600">
+                Belum ada pegawai terdaftar. Tambahkan pegawai di bagian Kelola pegawai.
+              </div>
+            <% } else { %>
+              <ul class="mt-4 divide-y divide-neutral-100">
+                <% statistik.performaPegawai.forEach(function (pegawai) { %>
+                  <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-semibold text-neutral-900"><%= pegawai.nama %></p>
+                      <p class="text-xs text-neutral-600">
+                        Shift <%= pegawai.shift %><% if (!pegawai.aktif) { %> <span class="font-semibold text-danger-700">(nonaktif)</span><% } %>
+                      </p>
+                    </div>
+                    <span class="shrink-0 rounded-lg bg-primary-50 px-2.5 py-1 text-sm font-extrabold text-primary-800"><%= fmtAngka(pegawai.jumlahUpdate) %> update</span>
+                  </li>
+                <% }); %>
+              </ul>
+            <% } %>
+          </section>
+        </div>
+
+        <!-- ============ ESKALASI ============ -->
+        <section aria-labelledby="judulEskalasi" class="mt-8 rounded-3xl border border-neutral-200 bg-white p-5">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 id="judulEskalasi" class="text-lg font-extrabold tracking-tight text-neutral-900">Eskalasi pelanggan</h2>
+              <p class="mt-1 text-sm text-neutral-600">Eskalasi baru selalu tampil. Eskalasi yang sudah ditangani mengikuti periode. Sumber: tabel <code class="rounded bg-neutral-100 px-1.5 py-0.5 text-xs">eskalasi</code>.</p>
+            </div>
+            <span class="rounded-lg bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-800 ring-1 ring-accent-200">
+              <%= fmtAngka(daftarEskalasi.filter(function (item) { return item.status === 'baru'; }).length) %> belum ditangani
+            </span>
+          </div>
+
+          <div class="mt-4 overflow-x-auto">
+            <table class="w-full min-w-[46rem] border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold text-neutral-700">
+                  <th scope="col" class="px-3 py-3">Nota</th>
+                  <th scope="col" class="px-3 py-3">Pelanggan</th>
+                  <th scope="col" class="px-3 py-3">Pesan</th>
+                  <th scope="col" class="px-3 py-3">Waktu</th>
+                  <th scope="col" class="px-3 py-3">Status</th>
+                  <th scope="col" class="px-3 py-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (daftarEskalasi.length === 0) { %>
+                  <tr>
+                    <td colspan="6" class="px-3 py-10 text-center text-sm text-neutral-600">
+                      Tidak ada eskalasi baru atau eskalasi pada periode ini. Berarti tidak ada pesan yang perlu ditangani owner dari chatbot.
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% daftarEskalasi.forEach(function (item) { const baru = item.status === 'baru'; %>
+                    <tr class="border-b border-neutral-100 align-top last:border-0" data-eskalasi-row data-eskalasi-id="<%= item.id %>">
+                      <td class="px-3 py-3 font-bold text-neutral-900">
+                        <%= item.pesananId ? '#WZ-' + item.pesananId : '-' %>
+                      </td>
+                      <td class="px-3 py-3">
+                        <% if (item.namaPelanggan) { %>
+                          <p class="font-semibold text-neutral-900"><%= item.namaPelanggan %></p>
+                          <p class="text-xs text-neutral-600"><%= item.telepon || 'Nomor WA tidak tersedia' %></p>
+                        <% } else { %>
+                          <p class="text-neutral-600">Pesanan belum terverifikasi</p>
+                        <% } %>
+                      </td>
+                      <td class="max-w-sm px-3 py-3">
+                        <p class="break-words text-neutral-800"><%= item.pesanUser %></p>
+                        <% if (item.alasan) { %>
+                          <p class="mt-1 text-xs text-neutral-600">Alasan: <%= item.alasan %></p>
+                        <% } %>
+                      </td>
+                      <td class="whitespace-nowrap px-3 py-3 text-xs text-neutral-600"><%= fmtWaktu(item.createdAt) %></td>
+                      <td class="px-3 py-3" data-sel-status>
+                        <% if (baru) { %>
+                          <span class="rounded-lg bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-800 ring-1 ring-accent-200">Baru</span>
+                        <% } else { %>
+                          <span class="rounded-lg bg-success-50 px-2.5 py-1 text-xs font-bold text-success-800 ring-1 ring-success-200">Ditangani</span>
+                          <span class="mt-1 block text-xs text-neutral-600"><%= fmtWaktu(item.ditanganiPada) %></span>
+                        <% } %>
+                      </td>
+                      <td class="px-3 py-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <% if (item.tautanWA) { %>
+                            <a href="<%= item.tautanWA %>" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-success-700 px-3 text-xs font-semibold text-white transition hover:bg-success-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-success-600 focus-visible:ring-offset-2">Balas WA</a>
+                          <% } else { %>
+                            <span class="text-xs text-neutral-600">Nomor WA tidak tersedia</span>
+                          <% } %>
+
+                          <% if (baru) { %>
+                            <button type="button" data-tandai="<%= item.id %>"
+                                    class="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-neutral-500">
+                              Tandai ditangani
+                            </button>
+                          <% } %>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============ KELOLA PEGAWAI ============ -->
+        <section aria-labelledby="judulKelola" class="mt-8 rounded-3xl border border-neutral-200 bg-white p-5">
+          <h2 id="judulKelola" class="text-lg font-extrabold tracking-tight text-neutral-900">Kelola pegawai</h2>
+          <p class="mt-1 text-sm text-neutral-600">Tambah pegawai, nonaktifkan akses, atau ganti PIN. PIN disimpan sebagai hash, bukan teks biasa.</p>
+
+          <form id="formTambahPegawai" class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_auto] xl:items-end">
+            <div>
+              <label for="namaPegawai" class="mb-1.5 block text-sm font-semibold text-neutral-800">Nama pegawai</label>
+              <input type="text" id="namaPegawai" name="nama" required minlength="3" maxlength="100" autocomplete="off"
+                     placeholder="Contoh: Ayu Lestari" class="<%= inputBase %>">
+            </div>
+            <div>
+              <label for="shiftPegawai" class="mb-1.5 block text-sm font-semibold text-neutral-800">Shift</label>
+              <select id="shiftPegawai" name="shift" required class="<%= inputBase %> cursor-pointer py-2.5">
+                <option value="">Pilih shift</option>
+                <option value="Pagi">Pagi</option>
+                <option value="Siang">Siang</option>
+                <option value="Malam">Malam</option>
+              </select>
+            </div>
+            <div>
+              <label for="pinPegawai" class="mb-1.5 block text-sm font-semibold text-neutral-800">PIN awal</label>
+              <input type="password" id="pinPegawai" name="pin" required inputmode="numeric" pattern="\d{4,6}" minlength="4" maxlength="6"
+                     autocomplete="new-password" placeholder="4 sampai 6 digit" class="<%= inputBase %>">
+            </div>
+            <button type="submit" id="btnTambahPegawai" class="<%= tombolUtama %>">Tambah pegawai</button>
+          </form>
+          <p class="mt-2 text-xs leading-relaxed text-neutral-600">Berikan PIN langsung kepada pegawai. Pemilik bisa mereset PIN kapan saja dari daftar di bawah.</p>
+
+          <div class="mt-6 overflow-x-auto border-t border-neutral-100 pt-4">
+            <table class="w-full min-w-[38rem] border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-neutral-200 text-xs font-semibold text-neutral-700">
+                  <th scope="col" class="px-3 py-2">Nama</th>
+                  <th scope="col" class="px-3 py-2">Shift</th>
+                  <th scope="col" class="px-3 py-2">Status</th>
+                  <th scope="col" class="px-3 py-2">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (daftarPegawai.length === 0) { %>
+                  <tr>
+                    <td colspan="4" class="px-3 py-8 text-center text-sm text-neutral-600">
+                      Belum ada pegawai terdaftar. Isi formulir di atas untuk menambah pegawai pertama.
+                    </td>
+                  </tr>
+                <% } else { %>
+                  <% daftarPegawai.forEach(function (pegawai) { %>
+                    <tr class="border-b border-neutral-100 last:border-0" data-pegawai-row data-pegawai-id="<%= pegawai.id %>">
+                      <td class="px-3 py-3 font-semibold text-neutral-900"><%= pegawai.nama %></td>
+                      <td class="px-3 py-3 text-neutral-700"><%= pegawai.shift %></td>
+                      <td class="px-3 py-3" data-sel-aktif>
+                        <% if (pegawai.aktif) { %>
+                          <span class="rounded-lg bg-success-50 px-2.5 py-1 text-xs font-bold text-success-800 ring-1 ring-success-200">Aktif</span>
+                        <% } else { %>
+                          <span class="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-700 ring-1 ring-neutral-200">Nonaktif</span>
+                        <% } %>
+                      </td>
+                      <td class="px-3 py-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <button type="button"
+                                  data-ubah-pegawai="<%= pegawai.id %>"
+                                  data-aktif="<%= pegawai.aktif ? 'true' : 'false' %>"
+                                  data-nama="<%= pegawai.nama %>"
+                                  class="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-neutral-800 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-neutral-500">
+                            <%= pegawai.aktif ? 'Nonaktifkan' : 'Aktifkan' %>
+                          </button>
+                          <button type="button"
+                                  data-reset-pin="<%= pegawai.id %>"
+                                  data-nama="<%= pegawai.nama %>"
+                                  class="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-primary-200 bg-primary-50 px-3 text-xs font-semibold text-primary-800 transition hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2">
+                            Reset PIN
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }); %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Dialog reset PIN: native dialog, tertutup dengan Escape. -->
+  <dialog id="dialogResetPin" class="w-[min(92vw,28rem)] rounded-3xl border border-neutral-200 bg-white p-0 shadow-lift" aria-labelledby="judulResetPin">
+    <form id="formResetPin" class="p-6">
+      <h2 id="judulResetPin" class="text-lg font-extrabold tracking-tight text-neutral-900">Reset PIN pegawai</h2>
+      <p class="mt-1 text-sm leading-relaxed text-neutral-600">
+        PIN baru untuk <span id="namaResetPin" class="font-semibold text-neutral-900">pegawai ini</span>. Berikan PIN baru langsung kepada yang bersangkutan.
+      </p>
+
+      <label for="pinBaru" class="mt-4 mb-1.5 block text-sm font-semibold text-neutral-800">PIN baru</label>
+      <input type="password" id="pinBaru" name="pin" required inputmode="numeric" pattern="\d{4,6}" minlength="4" maxlength="6"
+             autocomplete="new-password" placeholder="4 sampai 6 digit" class="<%= inputBase %>">
+      <p class="mt-1.5 text-xs text-neutral-600">Hanya angka, 4 sampai 6 digit.</p>
+
+      <div class="mt-5 flex flex-wrap justify-end gap-2">
+        <button type="button" id="btnBatalResetPin" class="<%= tombolNetral %>">Batal</button>
+        <button type="submit" id="btnSimpanPin" class="<%= tombolUtama %>">Simpan PIN baru</button>
+      </div>
+    </form>
+  </dialog>
+
+  <%- include('partials/toast') %>
+
+  <script>
+    (function () {
+      function kirimJSON(url, opsi) {
+        return fetch(url, opsi).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (hasil) {
+            if (!res.ok || hasil.sukses === false) {
+              throw new Error(hasil.pesan || 'Permintaan ditolak server.');
+            }
+            return hasil;
+          });
+        });
+      }
+
+      function beriToast(pesan, tipe) {
+        if (window.showToast) window.showToast(pesan, tipe);
+      }
+
+      // ---------- Sidebar mobile ----------
+      var sidebar = document.getElementById('dashboardSidebar');
+      var overlay = document.getElementById('sidebarOverlay');
+      var toggle = document.getElementById('sidebarToggle');
+
+      function setSidebar(buka) {
+        sidebar.classList.toggle('hidden', !buka);
+        overlay.classList.toggle('hidden', !buka);
+        toggle.setAttribute('aria-expanded', String(buka));
+        if (buka) {
+          var tautanPertama = sidebar.querySelector('a');
+          if (tautanPertama) tautanPertama.focus();
+        }
+      }
+
+      toggle.addEventListener('click', function () {
+        setSidebar(sidebar.classList.contains('hidden'));
+      });
+      overlay.addEventListener('click', function () { setSidebar(false); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && window.innerWidth < 1024 && !sidebar.classList.contains('hidden')) {
+          setSidebar(false);
+          toggle.focus();
+        }
+      });
+      sidebar.querySelectorAll('a').forEach(function (tautan) {
+        tautan.addEventListener('click', function () {
+          if (window.innerWidth < 1024) setSidebar(false);
+        });
+      });
+
+      // ---------- Tandai eskalasi ditangani ----------
+      document.querySelectorAll('[data-tandai]').forEach(function (tombol) {
+        tombol.addEventListener('click', async function () {
+          var id = tombol.getAttribute('data-tandai');
+          var baris = tombol.closest('[data-eskalasi-row]');
+          var teksAsli = tombol.textContent;
+          tombol.disabled = true;
+          tombol.textContent = 'Menyimpan...';
+
+          try {
+            var hasil = await kirimJSON('/api/owner/eskalasi/' + encodeURIComponent(id) + '/tangani', {
+              method: 'PATCH',
+              headers: { Accept: 'application/json' }
+            });
+
+            if (baris) {
+              var selStatus = baris.querySelector('[data-sel-status]');
+              if (selStatus) {
+                selStatus.innerHTML = '<span class="rounded-lg bg-success-50 px-2.5 py-1 text-xs font-bold text-success-800 ring-1 ring-success-200">Ditangani</span>' +
+                  '<span class="mt-1 block text-xs text-neutral-600">baru saja</span>';
+              }
+              tombol.remove();
+            }
+            beriToast(hasil.pesan || 'Eskalasi ditandai ditangani.', 'success');
+          } catch (err) {
+            tombol.disabled = false;
+            tombol.textContent = teksAsli;
+            beriToast(err.message, 'danger');
+          }
+        });
+      });
+
+      // ---------- Aktifkan / nonaktifkan pegawai ----------
+      function gantiBadgeAktif(sel, aktif) {
+        if (!sel) return;
+        sel.innerHTML = aktif
+          ? '<span class="rounded-lg bg-success-50 px-2.5 py-1 text-xs font-bold text-success-800 ring-1 ring-success-200">Aktif</span>'
+          : '<span class="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-700 ring-1 ring-neutral-200">Nonaktif</span>';
+      }
+
+      document.querySelectorAll('[data-ubah-pegawai]').forEach(function (tombol) {
+        tombol.addEventListener('click', async function () {
+          var id = tombol.getAttribute('data-ubah-pegawai');
+          var aktifSekarang = tombol.getAttribute('data-aktif') === 'true';
+          var aktifBaru = !aktifSekarang;
+          var teksAsli = tombol.textContent;
+          tombol.disabled = true;
+          tombol.textContent = 'Menyimpan...';
+
+          try {
+            var hasil = await kirimJSON('/api/owner/pegawai/' + encodeURIComponent(id), {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ aktif: aktifBaru })
+            });
+
+            var baris = tombol.closest('[data-pegawai-row]');
+            gantiBadgeAktif(baris ? baris.querySelector('[data-sel-aktif]') : null, aktifBaru);
+            tombol.setAttribute('data-aktif', String(aktifBaru));
+            tombol.textContent = aktifBaru ? 'Nonaktifkan' : 'Aktifkan';
+            tombol.disabled = false;
+            beriToast(hasil.pesan, 'success');
+          } catch (err) {
+            tombol.disabled = false;
+            tombol.textContent = teksAsli;
+            beriToast(err.message, 'danger');
+          }
+        });
+      });
+
+      // ---------- Tambah pegawai ----------
+      var formTambah = document.getElementById('formTambahPegawai');
+      formTambah.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var tombol = document.getElementById('btnTambahPegawai');
+        var teksAsli = tombol.textContent;
+        tombol.disabled = true;
+        tombol.textContent = 'Menyimpan...';
+
+        var data = {
+          nama: document.getElementById('namaPegawai').value,
+          shift: document.getElementById('shiftPegawai').value,
+          pin: document.getElementById('pinPegawai').value
+        };
+
+        try {
+          var hasil = await kirimJSON('/api/owner/pegawai', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(data)
+          });
+          beriToast(hasil.pesan || 'Pegawai ditambahkan.', 'success');
+          setTimeout(function () { window.location.reload(); }, 700);
+        } catch (err) {
+          tombol.disabled = false;
+          tombol.textContent = teksAsli;
+          beriToast(err.message, 'danger');
+        }
+      });
+
+      // ---------- Dialog reset PIN ----------
+      var dialog = document.getElementById('dialogResetPin');
+      var formReset = document.getElementById('formResetPin');
+      var inputPinBaru = document.getElementById('pinBaru');
+      var labelNamaReset = document.getElementById('namaResetPin');
+      var idReset = null;
+
+      document.querySelectorAll('[data-reset-pin]').forEach(function (tombol) {
+        tombol.addEventListener('click', function () {
+          idReset = tombol.getAttribute('data-reset-pin');
+          labelNamaReset.textContent = tombol.getAttribute('data-nama') || 'pegawai ini';
+          inputPinBaru.value = '';
+          dialog.showModal();
+          inputPinBaru.focus();
+        });
+      });
+
+      document.getElementById('btnBatalResetPin').addEventListener('click', function () {
+        dialog.close();
+      });
+
+      dialog.addEventListener('click', function (e) {
+        if (e.target === dialog) dialog.close();
+      });
+
+      formReset.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!idReset) return;
+
+        var tombol = document.getElementById('btnSimpanPin');
+        var teksAsli = tombol.textContent;
+        tombol.disabled = true;
+        tombol.textContent = 'Menyimpan...';
+
+        try {
+          var hasil = await kirimJSON('/api/owner/pegawai/' + encodeURIComponent(idReset) + '/reset-pin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ pin: inputPinBaru.value })
+          });
+          dialog.close();
+          beriToast(hasil.pesan || 'PIN berhasil direset.', 'success');
+        } catch (err) {
+          beriToast(err.message, 'danger');
+        } finally {
+          tombol.disabled = false;
+          tombol.textContent = teksAsli;
+        }
+      });
+
+      // ---------- Grafik chat per hari ----------
+      document.addEventListener('DOMContentLoaded', function () {
+        var kanvas = document.getElementById('grafikChat');
+        if (!kanvas) return;
+
+        var dataHarian = <%- JSON.stringify(statistik.chat.perHari) %>;
+        if (!window.Chart) {
+          kanvas.classList.add('hidden');
+          var pesanGagal = document.getElementById('grafikGagal');
+          if (pesanGagal) pesanGagal.classList.remove('hidden');
+          return;
+        }
+
+        var kurangiGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.Chart.defaults.font.family = '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
+        window.Chart.defaults.color = '#475569';
+
+        new window.Chart(kanvas, {
+          type: 'bar',
+          data: {
+            labels: dataHarian.map(function (hari) { return hari.label; }),
+            datasets: [{
+              label: 'Percakapan',
+              data: dataHarian.map(function (hari) { return hari.jumlah; }),
+              backgroundColor: '#12B5BA',
+              hoverBackgroundColor: '#0E969C',
+              borderRadius: 6,
+              maxBarThickness: 36
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: kurangiGerak ? false : { duration: 500 },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function (konteks) { return konteks.parsed.y + ' percakapan'; }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }
+              },
+              y: {
+                beginAtZero: true,
+                ticks: { precision: 0, stepSize: 1 },
+                grid: { color: '#E2E8F0' }
+              }
+            }
+          }
+        });
+      });
+    })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <%- include('partials/head', { judul: judul }) %>
+</head>
+<body class="flex min-h-full flex-col bg-neutral-50 font-sans text-neutral-900 antialiased">
+    <%- include('partials/navbar', { user: locals.user, activePath: '/login' }) %>
+
+    <main class="flex flex-1 items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
+        <div class="w-full max-w-md space-y-8 rounded-4xl border border-neutral-200 bg-white p-8 shadow-soft">
+            <div class="text-center">
+                <h1 class="text-2xl font-extrabold tracking-tight text-neutral-900">Masuk Staf Wazzfun</h1>
+                <p class="mt-2 text-sm text-neutral-500">Pilih akses sesuai peran Anda di Wazzfun Laundry</p>
+            </div>
+
+            <% if (error) { %>
+                <div class="mb-4 rounded-xl border border-danger-200 bg-danger-50 p-4 text-sm text-danger-800 animate-toast-in">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="alert-circle" class="h-5 w-5 shrink-0 text-danger-600"></i>
+                        <span><%= error %></span>
+                    </div>
+                </div>
+            <% } %>
+
+            <!-- Tabs -->
+            <div class="flex rounded-2xl bg-neutral-100 p-1.5" role="tablist">
+                <button type="button" role="tab" id="tabPegawaiBtn" aria-selected="true" aria-controls="panelPegawai"
+                        class="flex-1 rounded-xl py-2.5 text-center text-xs font-semibold transition bg-white text-neutral-900 shadow-sm"
+                        onclick="switchTab('pegawai')">
+                    Pegawai
+                </button>
+                <button type="button" role="tab" id="tabOwnerBtn" aria-selected="false" aria-controls="panelOwner"
+                        class="flex-1 rounded-xl py-2.5 text-center text-xs font-semibold transition text-neutral-600 hover:text-neutral-900"
+                        onclick="switchTab('owner')">
+                    Owner
+                </button>
+            </div>
+
+            <form action="/login" method="POST" class="mt-6 space-y-5">
+                <input type="hidden" name="tab" id="tabInput" value="pegawai">
+                <input type="hidden" name="next" value="<%= typeof next !== 'undefined' ? next : '' %>">
+
+                <!-- Panel Pegawai -->
+                <div id="panelPegawai" role="tabpanel" class="space-y-4">
+                    <div>
+                        <label for="pegawaiId" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700">Pilih Nama &amp; Shift</label>
+                        <select name="pegawaiId" id="pegawaiId"
+                                class="mt-1.5 block w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-3 text-sm text-neutral-900 shadow-sm transition focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600">
+                            <option value="">-- Pilih Pegawai --</option>
+                            <% pegawaiList.forEach(function(p) { %>
+                                <option value="<%= p.id %>"><%= p.nama %> (<%= p.shift %>)</option>
+                            <% }); %>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="pin" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700">PIN 4-6 Digit</label>
+                        <input type="password" name="pin" id="pin" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="Masukkan PIN"
+                               class="mt-1.5 block w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-3 text-sm text-neutral-900 shadow-sm transition focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600">
+                    </div>
+                </div>
+
+                <!-- Panel Owner -->
+                <div id="panelOwner" role="tabpanel" class="hidden space-y-4">
+                    <div>
+                        <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700">Username Owner</label>
+                        <input type="text" name="username" id="username" placeholder="Masukkan username"
+                               class="mt-1.5 block w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-3 text-sm text-neutral-900 shadow-sm transition focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600">
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-neutral-700">Password</label>
+                        <input type="password" name="password" id="password" placeholder="Masukkan password"
+                               class="mt-1.5 block w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-3 text-sm text-neutral-900 shadow-sm transition focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600">
+                    </div>
+                </div>
+
+                <button type="submit"
+                        class="w-full rounded-xl bg-primary-700 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2">
+                    Masuk Sekarang
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <%- include('partials/footer') %>
+
+    <script>
+        function switchTab(tab) {
+            var tabInput = document.getElementById('tabInput');
+            var panelPegawai = document.getElementById('panelPegawai');
+            var panelOwner = document.getElementById('panelOwner');
+            var btnPegawai = document.getElementById('tabPegawaiBtn');
+            var btnOwner = document.getElementById('tabOwnerBtn');
+
+            tabInput.value = tab;
+            if (tab === 'pegawai') {
+                panelPegawai.classList.remove('hidden');
+                panelOwner.classList.add('hidden');
+                btnPegawai.className = "flex-1 rounded-xl py-2.5 text-center text-xs font-semibold transition bg-white text-neutral-900 shadow-sm";
+                btnPegawai.setAttribute('aria-selected', 'true');
+                btnOwner.className = "flex-1 rounded-xl py-2.5 text-center text-xs font-semibold transition text-neutral-600 hover:text-neutral-900";
+                btnOwner.setAttribute('aria-selected', 'false');
+            } else {
+                panelOwner.classList.remove('hidden');
+                panelPegawai.classList.add('hidden');
+                btnOwner.className = "flex-1 rounded-xl py-2.5 text-center text-xs font-semibold transition bg-white text-neutral-900 shadow-sm";
+                btnOwner.setAttribute('aria-selected', 'true');
+                btnPegawai.className = "flex-1 rounded-xl py-2.5 text-center text-xs font-semibold transition text-neutral-600 hover:text-neutral-900";
+                btnPegawai.setAttribute('aria-selected', 'false');
+            }
+        }
+    </script>
+    <script>
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<%
+  // Sidebar dashboard untuk halaman pegawai dan owner.
+  const sbUser = (typeof user !== 'undefined' && user) ? user : null;
+  const sbRole = (sbUser && sbUser.role) ? sbUser.role : 'pegawai';
+  const sbActive = (typeof activePath !== 'undefined' && activePath) ? activePath : '';
+
+  const sbMenu = [];
+  if (sbRole === 'owner') {
+    sbMenu.push({ href: '/owner', label: 'Dashboard Owner', icon: 'layout-dashboard' });
+  }
+  sbMenu.push({ href: '/pegawai', label: 'Portal Pegawai', icon: 'clipboard-list' });
+  sbMenu.push({ href: '/', label: 'Beranda', icon: 'home' });
+
+  const sbRoleLabel = sbRole === 'owner' ? 'Owner' : 'Pegawai';
+%>
+<aside class="flex h-full w-64 shrink-0 flex-col border-r border-neutral-200 bg-white">
+  <div class="flex h-16 items-center border-b border-neutral-200 px-4">
+    <a href="/" class="flex items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2">
+      <img src="/Assets/logo.png" alt="Logo Wazzfun Laundry" width="40" height="40" class="h-10 w-10 rounded-lg object-contain ring-1 ring-neutral-200">
+      <span class="flex flex-col leading-tight">
+        <span class="text-sm font-extrabold tracking-tight text-neutral-900">Wazzfun Laundry</span>
+        <span class="text-[10px] font-medium text-neutral-500">Bandung &bull; Express &amp; Quality</span>
+      </span>
+    </a>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto p-3" aria-label="Navigasi dashboard">
+    <p class="px-3 pb-2 pt-1 text-xs font-semibold text-neutral-500">Menu</p>
+    <ul class="space-y-1">
+      <% sbMenu.forEach(function (item) {
+           const isActive = sbActive === item.href; %>
+        <li>
+          <a href="<%= item.href %>"
+             class="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2 <%= isActive ? 'bg-primary-50 text-primary-700' : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900' %>"
+             <%- isActive ? 'aria-current="page"' : '' %>>
+            <i data-lucide="<%= item.icon %>" class="h-5 w-5"></i>
+            <span><%= item.label %></span>
+          </a>
+        </li>
+      <% }); %>
+    </ul>
+  </nav>
+
+  <div class="border-t border-neutral-200 p-3">
+    <div class="flex items-center gap-3 rounded-xl bg-neutral-50 px-3 py-2">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700">
+        <i data-lucide="user-round" class="h-4 w-4"></i>
+      </span>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold text-neutral-900"><%= sbRoleLabel %></p>
+        <p class="text-xs text-neutral-500">Akses dashboard</p>
+      </div>
+    </div>
+  </div>
+</aside>
