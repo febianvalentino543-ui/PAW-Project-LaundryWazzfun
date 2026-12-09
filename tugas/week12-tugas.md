@@ -22,13 +22,13 @@
  
 ## 1. Validasi Input Server-Side
  
-![Nama, nomor, dan paket kosong](bukti/pertemuan12/1.1-validasi.png)
+![Nama, nomor, dan paket kosong](img/week12/1.1-validasi.png)
 *Gambar 1.1 — Form pesanan dikirim dengan nama, nomor WhatsApp, dan paket kosong.*
  
-![Nama kosong, PIN melebihi batas](bukti/pertemuan12/1.2-validasi.png)
+![Nama kosong, PIN melebihi batas](img/week12/1.2-validasi.png)
 *Gambar 1.2 — Input kosong dan PIN melebihi batas tetap ditolak.*
  
-![Nama dan password kosong](bukti/pertemuan12/1.3-validasi.png)
+![Nama dan password kosong](img/week12/1.3-validasi.png)
 *Gambar 1.3 — Login dikirim dengan username dan password kosong.*
  
 **Analisis singkat:**  
@@ -52,7 +52,7 @@
 }
 ```
  
-![Payload sebelum sanitasi](bukti/pertemuan12/2.1-sanitasi.png)
+![Payload sebelum sanitasi](img/pertemuan12/2.1-sanitasi.png)
 *Gambar 2.1 — Tab Payload di DevTools Network: data sebelum diproses server.*
  
 ![Response sesudah sanitasi](bukti/pertemuan12/2.2-sanitasi.png)
