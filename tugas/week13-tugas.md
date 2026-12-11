@@ -157,7 +157,7 @@ Rubrik per hasil: ketepatan temuan, penyebab, dan usulan perbaikan, masing-masin
 | Hasil | Ketepatan temuan | Penyebab | Usulan perbaikan | Total (maks 12) |
 |---|---|---|---|---|
 | No. 2 & 6 — harga tidak disebut | 4 | 4 | 4 | 12 |
-| No. 3 — jam buka dijawab pesan eskalasi | 4 | 4 | 4 | 10 |
+| No. 3 — jam buka dijawab pesan eskalasi | 4 | 4 | 4 | 12 |
 | No. 4 — daftar paket tidak sesuai | 4 | 4 | 4 | 12 |
 
 ---
