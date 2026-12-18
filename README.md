@@ -97,3 +97,4 @@ Bukti tugas, dokumentasi, dan screenshot praktikum terdahulu dapat diakses pada 
 - [Week 11 — Unit Testing & Integration Testing](tugas/week11-tugas.md)
 - [Week 12 — Pengujian Keamanan Aplikasi](tugas/week12-tugas.md)
 - [Week 13 — Evaluasi Integrasi AI Generatif](tugas/week13-tugas.md)
+- [Week 14 — Integrasi Telegram Bot pada Aplikasi Web](tugas/week14-tugas.md)
