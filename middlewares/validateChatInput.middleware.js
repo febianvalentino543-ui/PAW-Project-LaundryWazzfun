@@ -1,23 +1,16 @@
-const sendResponse = require('../utils/response'); // Sesuaikan path utils response projectmu
-
-const MAX_LENGTH = 500;
+const sendResponse = require('../utils/response');
+const { validasiPesanChat } = require('../utils/validasiPesanChat');
 
 function validateChatInput(req, res, next) {
-  const { message } = req.body;
+  const body = req.body || {};
+  const message = body.message !== undefined ? body.message : body.pesan;
+  const hasil = validasiPesanChat(message);
 
-  if (!message || typeof message !== 'string' || !message.trim()) {
+  if (!hasil.ok) {
     return sendResponse(res, {
       code: 400,
       success: false,
-      message: 'message wajib diisi',
-    });
-  }
-
-  if (message.length > MAX_LENGTH) {
-    return sendResponse(res, {
-      code: 400,
-      success: false,
-      message: `Pesan terlalu panjang, maksimal ${MAX_LENGTH} karakter`,
+      message: hasil.alasan,
     });
   }
 

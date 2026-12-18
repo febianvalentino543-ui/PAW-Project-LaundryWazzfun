@@ -8,6 +8,7 @@ const ChatLog = require('./models/chatLog');
 const Eskalasi = require('./models/eskalasi');
 const User = require('./models/user');
 const NotifLog = require('./models/notifLog');
+const { startBot } = require('./bot/bot');
 
 // Relasi tabel fase 6. Didefinisikan sekali di sini agar semua model sudah termuat
 // sebelum sequelize.sync() membuat/menyesuaikan tabel.
@@ -38,4 +39,10 @@ app.listen(config.port, () => {
     console.log(`🚀 Server ${config.appName} sedang berjalan!`);
     console.log(`🔗 Akses web di: http://localhost:${config.port}`);
     console.log(`==================================================`);
+
+    if (process.env.TELEGRAM_POLLING !== 'false' && process.env.NODE_ENV !== 'test') {
+        startBot();
+    } else {
+        console.log('[TELEGRAM] Long polling nonaktif');
+    }
 });

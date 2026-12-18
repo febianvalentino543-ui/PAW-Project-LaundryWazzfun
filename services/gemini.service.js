@@ -184,8 +184,9 @@ function konteksPesanan(hasil, alasanVerifikasi) {
   return `\n\n[DATA SISTEM]: ${pesan}`;
 }
 
-async function siapkanKonteks(userMessage = '') {
-  const cari = await cariPesanan(userMessage);
+async function siapkanKonteks(userMessage = '', teksIdentitas = null) {
+  const targetCari = teksIdentitas || userMessage;
+  const cari = await cariPesanan(targetCari);
   const storeName = process.env.STORE_NAME || 'Wazzfun Laundry';
 
   const systemInstruction = `Kamu adalah customer service otomatis untuk layanan laundry bernama "${storeName}" (pimpinan Pak Umuh Muchtar).
@@ -278,9 +279,16 @@ async function catatChatLog(data) {
   }
 }
 
-async function catatEskalasi(data) {
+async function catatEskalasi(data, sumber = 'Web') {
   try {
-    return await Eskalasi.create(data);
+    const hasil = await Eskalasi.create(data);
+    try {
+      const { notifyAdmin, formatNotifEskalasi } = require('./telegram.service');
+      await notifyAdmin(formatNotifEskalasi({ ...data, sumber }));
+    } catch (err) {
+      console.error('Gagal mengirim notifikasi eskalasi Telegram:', err && err.message);
+    }
+    return hasil;
   } catch (err) {
     console.error('Gagal menyimpan Eskalasi:', err && err.message);
     return null;
@@ -295,6 +303,8 @@ async function catatEskalasi(data) {
 async function askGemini(userMessage, opsi = {}) {
   const mulai = Date.now();
   const sesiId = opsi.sesiId || null;
+  const teksIdentitas = opsi.teksIdentitas || null;
+  const sumberEskalasi = opsi.sumber || 'Web';
 
   const guardrail = deteksiGuardrail(userMessage);
   if (guardrail) {
@@ -327,7 +337,7 @@ async function askGemini(userMessage, opsi = {}) {
   let namaModelTerakhir = null;
 
   try {
-    konteks = await siapkanKonteks(userMessage);
+    konteks = await siapkanKonteks(userMessage, teksIdentitas);
     const daftarModel = [MODEL_NAME, ...FALLBACK_MODELS];
 
     let errorUtama; // error dari model utama, paling informatif untuk ditampilkan kalau semua gagal
@@ -387,7 +397,7 @@ async function askGemini(userMessage, opsi = {}) {
         pesanUser: userMessage,
         alasan,
         status: 'baru'
-      });
+      }, sumberEskalasi);
     }
 
     return {

@@ -10,6 +10,13 @@ const {
     kirimNotifSiapDiambil,
     notifTerakhirPerPesanan
 } = require('../services/notifikasi.service');
+const {
+    formatNotifPesananBaru,
+    formatNotifTimbang,
+    formatNotifStatus
+} = require('../services/telegram.service');
+const telegramService = require('../services/telegram.service');
+const pesananService = require('../services/pesanan.service');
 
 const NAMA_MIN = 3;
 const NAMA_MAKS = 100;
@@ -27,9 +34,7 @@ function gagal(res, kode, pesan) {
 // 1. READ: semua pesanan (GET /api/pesanan) — staf
 exports.getAllPesanan = async (req, res) => {
     try {
-        const daftarPesanan = await Pesanan.findAll({
-            order: [['createdAt', 'DESC']]
-        });
+        const daftarPesanan = await pesananService.getAllPesanan();
 
         // Papan monitoring meminta ?notif=1 untuk menampilkan ikon status notifikasi.
         // Panggilan lama tanpa parameter tetap mengembalikan bentuk data yang sama.
@@ -57,7 +62,7 @@ exports.getAllPesanan = async (req, res) => {
 // 2. READ: detail pesanan (GET /api/pesanan/:id)
 exports.getPesananById = async (req, res) => {
     try {
-        const pesanan = await Pesanan.findByPk(req.params.id);
+        const pesanan = await pesananService.getPesananById(req.params.id);
         if (!pesanan) return gagal(res, 404, 'Pesanan tidak ditemukan');
         return res.json({ sukses: true, data: pesanan });
     } catch (error) {
@@ -111,6 +116,10 @@ exports.createPesanan = async (req, res) => {
             }, { transaction });
 
             return pesanan;
+        });
+
+        telegramService.notifyAdmin(formatNotifPesananBaru(pesananBaru)).catch(err => {
+            console.error('Gagal mengirim telegram pesanan baru:', err.message);
         });
 
         return res.status(201).json({
@@ -182,6 +191,15 @@ exports.timbangPesanan = async (req, res) => {
             beratKg: perubahan.beratKg,
             totalHarga: perubahan.totalHarga,
             estimasiSelesai: perubahan.estimasiSelesai
+        });
+
+        telegramService.notifyAdmin(formatNotifTimbang({
+            id,
+            customerName: pesanan.customerName,
+            beratKg: perubahan.beratKg,
+            totalHarga: perubahan.totalHarga
+        })).catch(err => {
+            console.error('Gagal mengirim telegram timbang:', err.message);
         });
 
         return res.json({
@@ -281,6 +299,11 @@ exports.updateStatusPesanan = async (req, res) => {
                 totalHarga: pesanan.totalHarga
             });
         }
+
+        const namaPegawai = user ? (user.nama || user.username || 'Pegawai') : 'Sistem';
+        telegramService.notifyAdmin(formatNotifStatus(pesanan, statusLama, status, namaPegawai)).catch(err => {
+            console.error('Gagal mengirim telegram update status:', err.message);
+        });
 
         return res.json({
             sukses: true,

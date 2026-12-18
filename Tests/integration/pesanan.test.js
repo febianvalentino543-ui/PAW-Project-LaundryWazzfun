@@ -4,6 +4,7 @@ const sequelize = require('../../config/database');
 const Pesanan = require('../../models/pesanan');
 const StatusLog = require('../../models/statusLog');
 const NotifLog = require('../../models/notifLog');
+const telegramService = require('../../services/telegram.service');
 const { samplePesanan, validPayload } = require('../fixtures/pesanan');
 const { loginAs } = require('../setup/auth');
 const app = require('../setup/testApp');
@@ -135,6 +136,16 @@ describe('API /api/pesanan (Wazzfun Laundry)', () => {
       expect(res.status).toBe(400);
       expect(res.body.pesan).toContain('Paket tidak dikenal');
       expect(create).not.toHaveBeenCalled();
+    });
+
+    it('tetap 201 walau notifikasi Telegram gagal', async () => {
+      vi.spyOn(Pesanan, 'create').mockImplementation(async (data) => ({ id: 5, ...data }));
+      vi.spyOn(telegramService, 'notifyAdmin').mockRejectedValue(new Error('bot down'));
+
+      const res = await request(app).post('/api/pesanan').send(validPayload);
+
+      expect(res.status).toBe(201);
+      expect(res.body.data.id).toBe(5);
     });
   });
 
